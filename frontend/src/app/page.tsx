@@ -1,568 +1,145 @@
-﻿'use client';
+'use client';
 
-import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { motion, useScroll } from 'framer-motion';
+import { useRef } from 'react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Clock3, Landmark, LockKeyhole, MoveUpRight, ShieldCheck, WalletCards } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import { HeroCanvas } from '@/components/3d/HeroCanvas';
-import {
-  ShieldCheck,
-  Lock,
-  Zap,
-  ArrowRight,
-  CheckCircle2,
-  AlertTriangle,
-  CreditCard,
-  Send,
-  History,
-  Eye,
-  Wallet,
-  Smartphone,
-  Sparkles,
-  ChevronRight,
-  ArrowUpRight,
-  RefreshCw,
-} from 'lucide-react';
+
+const SafeHouse3D = dynamic(
+  () => import('@/components/3d/SafeHouse3D').then((module) => module.SafeHouse3D),
+  { ssr: false, loading: () => <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_76%_46%,rgba(139,92,246,0.18),transparent_27%),linear-gradient(115deg,#12291D,#1F3D2B_58%,#12291D)]" /> },
+);
+
+const rise = {
+  hidden: { opacity: 0, y: 28 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.85, ease: [0.22, 1, 0.36, 1] } },
+};
 
 export default function LandingPage() {
-  const [activeTab, setActiveTab] = useState<'customer' | 'transfers' | 'desktop'>('customer');
-
-  const bankingServices = [
-    {
-      title: 'Digital Smart Accounts',
-      desc: 'Seamless account setup with instant balance visibility, segregated available balances, and full transaction control.',
-      icon: Wallet,
-      tag: 'INSTANT ONBOARDING',
-    },
-    {
-      title: 'Instant Transfers',
-      desc: 'Send money to any account with sub-second execution, automated recipient validation, and instant receipt generation.',
-      icon: Send,
-      tag: 'REAL-TIME SETTLEMENT',
-    },
-    {
-      title: 'Intelligent Fraud Defense',
-      desc: 'Continuous pre-authorization screening stops unauthorized withdrawals and velocity spikes before funds leave your account.',
-      icon: ShieldCheck,
-      tag: 'PRE-AUTH SHIELD',
-    },
-    {
-      title: 'Transparent Ledger History',
-      desc: 'Complete audit trail of every credit, debit, and transfer with real-time status tracking, search filters, and exportable receipts.',
-      icon: History,
-      tag: 'AUDIT LEDGER',
-    },
-  ];
-
-  const securityPillars = [
-    {
-      title: 'Zero Fraud Liability',
-      desc: 'You are completely protected against unauthorized transactions. Any flagged activity is held in secure escrow while being reviewed.',
-      icon: ShieldCheck,
-    },
-    {
-      title: 'Real-Time Anomaly Interception',
-      desc: 'Our intelligent security engine evaluates transaction velocity, location deviations, and sudden spikes in milliseconds before debiting.',
-      icon: Zap,
-    },
-    {
-      title: 'Escrow Funds Protection',
-      desc: 'Disputed or high-risk transfers are safely reserved in escrow, preventing unauthorized balance drain without corrupting your account balance.',
-      icon: Lock,
-    },
-    {
-      title: 'Omnichannel Security',
-      desc: 'Seamless banking protection synchronized across the web platform and the dedicated native desktop application.',
-      icon: Smartphone,
-    },
-  ];
+  const journeyRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: journeyRef, offset: ['start start', 'end end'] });
 
   return (
-    <div className="min-h-screen bg-[#080808] text-white selection:bg-lime selection:text-black">
+    <div className="min-h-screen overflow-x-clip bg-[#12291D] text-[#F5F0E6] selection:bg-[#8B5CF6] selection:text-white">
       <Navbar />
 
-      {/* =========================================================================
-          SECTION 1 — HERO
-          Full-width dark background, 3D interactive card, transaction network, bold display
-      ========================================================================= */}
-      <section className="relative min-h-[92vh] flex flex-col justify-center pt-24 pb-16 overflow-hidden">
-        {/* Subtle background radial ambient lights */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-lime/[0.04] rounded-full blur-[140px] pointer-events-none" />
-        <div className="absolute top-1/3 left-1/4 w-[400px] h-[400px] bg-blue-600/[0.03] rounded-full blur-[120px] pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Column: Editorial Headline & Actions */}
-            <div className="lg:col-span-6 z-10">
-              {/* Product Badge */}
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 mb-6 font-mono text-xs text-neutral-300">
-                <span className="w-2 h-2 rounded-full bg-lime animate-pulse shadow-[0_0_8px_#D8FF00]" />
-                <span className="text-lime font-semibold">SAFEPAY BANKING</span>
-                <span className="text-neutral-500">·</span>
-                <span>INTELLIGENT TRANSACTION DEFENSE</span>
-              </div>
-
-              {/* Main Headline */}
-              <h1 className="font-display text-5xl sm:text-7xl xl:text-8xl tracking-tight leading-[0.92] text-white uppercase font-bold mb-6">
-                YOUR MONEY.
-                <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-lime via-white to-neutral-400">
-                  YOUR CONTROL.
-                </span>
-              </h1>
-
-              {/* Supporting Subhead */}
-              <p className="font-mono text-xs sm:text-sm text-neutral-400 uppercase tracking-widest mb-4">
-                SMARTER TRANSACTIONS. SAFER PAYMENTS.
-              </p>
-              <p className="text-sm sm:text-base text-neutral-400 leading-relaxed max-w-xl mb-8">
-                Experience next-generation digital banking with instant money transfers, real-time balance tracking, and automated fraud defense. Every payment is protected before authorization.
-              </p>
-
-              {/* CTAs */}
-              <div className="flex flex-wrap items-center gap-4">
-                <Link
-                  href="/register"
-                  className="inline-flex items-center gap-3 px-7 py-3.5 rounded-xl bg-lime hover:bg-lime-hover text-black font-semibold text-sm tracking-wide transition-all duration-200 shadow-[0_0_25px_rgba(216,255,0,0.35)] hover:shadow-[0_0_35px_rgba(216,255,0,0.55)] group"
-                >
-                  <span>OPEN ACCOUNT</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Link>
-
-                <Link
-                  href="/login"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-neutral-900/90 hover:bg-neutral-800 border border-white/10 text-white font-mono text-xs uppercase tracking-wider transition-colors"
-                >
-                  <Lock className="w-3.5 h-3.5 text-lime" />
-                  <span>SIGN IN</span>
-                </Link>
-
-                <a
-                  href="#services"
-                  className="inline-flex items-center gap-2 px-4 py-3.5 text-neutral-400 hover:text-white font-mono text-xs transition-colors"
-                >
-                  <span>EXPLORE SERVICES</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-lime" />
-                </a>
-              </div>
-
-              {/* Live Metric Tickers */}
-              <div className="grid grid-cols-3 gap-4 mt-12 pt-8 border-t border-white/[0.08]">
-                <div>
-                  <div className="font-display text-2xl sm:text-3xl font-bold text-white tracking-wide">
-                    &lt; 1<span className="text-lime text-base sm:text-lg">s</span>
-                  </div>
-                  <div className="font-mono text-[10px] text-neutral-500 uppercase tracking-wider mt-0.5">
-                    Instant Transfer
-                  </div>
-                </div>
-                <div>
-                  <div className="font-display text-2xl sm:text-3xl font-bold text-white tracking-wide">
-                    100<span className="text-lime text-base sm:text-lg">%</span>
-                  </div>
-                  <div className="font-mono text-[10px] text-neutral-500 uppercase tracking-wider mt-0.5">
-                    Zero Liability
-                  </div>
-                </div>
-                <div>
-                  <div className="font-display text-2xl sm:text-3xl font-bold text-white tracking-wide">
-                    24<span className="text-lime text-base sm:text-lg">/7</span>
-                  </div>
-                  <div className="font-mono text-[10px] text-neutral-500 uppercase tracking-wider mt-0.5">
-                    Live Protection
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: 3D Interactive Payment Card & Transaction Network */}
-            <div className="lg:col-span-6 flex items-center justify-center relative">
-              <div className="w-full relative">
-                <HeroCanvas />
-                <div className="text-center font-mono text-[11px] text-neutral-500 mt-2">
-                  <span className="text-lime">●</span> 3D SAFEPAY SECURE CARD · ROTATE & TILT WITH CURSOR
-                </div>
-              </div>
-            </div>
-          </div>
+      <main ref={journeyRef} className="relative isolate">
+        <div className="pointer-events-none sticky top-0 z-0 h-[100svh] min-h-[560px] w-full" aria-hidden="true">
+          <SafeHouse3D scrollProgress={scrollYProgress} className="h-full w-full" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,#12291D_0%,rgba(18,41,29,0.96)_23%,rgba(18,41,29,0.75)_46%,rgba(18,41,29,0.12)_82%),linear-gradient(0deg,rgba(18,41,29,0.88)_0%,transparent_25%,rgba(18,41,29,0.14)_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#12291D]/50" />
         </div>
-      </section>
 
-      {/* =========================================================================
-          SECTION 2 — CORE BANKING SERVICES
-      ========================================================================= */}
-      <section id="services" className="py-24 bg-[#0B0C0E] border-t border-b border-white/[0.08] relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
-            <div>
-              <span className="font-mono text-xs uppercase tracking-widest text-lime px-2.5 py-1 rounded bg-lime/10 border border-lime/20 inline-block mb-3">
-                INTELLIGENT BANKING
-              </span>
-              <h2 className="font-display text-4xl sm:text-6xl uppercase font-bold text-white tracking-tight">
-                BUILT FOR SPEED. FORTIFIED FOR SAFETY.
-              </h2>
+        <div className="relative z-10 -mt-[100svh]">
+          <section id="personal" className="relative flex min-h-[100svh] items-center overflow-hidden px-5 pb-16 pt-28 sm:px-8 lg:px-16 xl:px-20">
+            <div className="mx-auto flex w-full max-w-[1440px] items-center">
+              <motion.div variants={rise} initial="hidden" animate="visible" className="max-w-[700px]">
+                <div className="mb-7 inline-flex items-center gap-2.5 border-b border-[#E8DCC4]/25 pb-3 text-xs font-medium tracking-wide text-[#D8C8A8]">
+                  <Landmark size={15} className="text-[#E8DCC4]" strokeWidth={1.6} />
+                  <span>SafePay&nbsp; / &nbsp;Personal banking</span>
+                </div>
+                <h1 className="max-w-[800px] font-display text-[clamp(3rem,3.7vw,3.4rem)] font-semibold leading-[0.98] tracking-[-0.055em] text-[#F5F0E6]">
+                  A calmer way<br />to handle what <span className="text-[#E8DCC4]">matters.</span>
+                </h1>
+                <p className="mt-7 max-w-[520px] text-base leading-7 text-[#D8C8A8] sm:text-lg sm:leading-8">
+                  A considered place to see your account, make a transfer, and keep up with what happens next.
+                </p>
+                <div className="mt-9 flex flex-wrap items-center gap-3">
+                  <Link href="/register" className="group inline-flex h-12 items-center gap-3 rounded-full bg-[#E8DCC4] px-6 text-sm font-semibold text-[#12291D] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#12291D]">
+                    Open an account <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
+                  </Link>
+                  <Link href="/login" className="inline-flex h-12 items-center gap-2 rounded-full border border-[#E8DCC4]/35 bg-[#12291D]/35 px-5 text-sm font-medium text-[#F5F0E6] backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#E8DCC4] hover:bg-[#1F3D2B]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4]">
+                    <LockKeyhole size={15} className="text-[#E8DCC4]" strokeWidth={1.7} /> Sign in
+                  </Link>
+                </div>
+              </motion.div>
             </div>
-            <p className="text-neutral-400 max-w-md text-sm leading-relaxed">
-              Every financial service you need in one unified platform. Manage balances, initiate direct transfers, and bank with absolute confidence.
-            </p>
-          </div>
+            <motion.a href="#account" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3, duration: 0.7 }} className="absolute bottom-8 left-5 inline-flex items-center gap-3 text-xs uppercase tracking-[0.15em] text-[#D8C8A8] sm:left-8 lg:left-16">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E8DCC4]/30"><ArrowDown size={15} /></span> Enter the atrium
+            </motion.a>
+            <div className="absolute bottom-9 right-8 hidden font-mono text-[10px] tracking-[0.16em] text-[#D8C8A8]/70 xl:block">01&nbsp; / &nbsp;A CLEARER VIEW</div>
+          </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {bankingServices.map((service, idx) => {
-              const Icon = service.icon;
-              return (
-                <div
-                  key={idx}
-                  className="p-8 rounded-2xl bg-[#121316] border border-white/[0.08] hover:border-lime/40 transition-all duration-300 group relative flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex justify-between items-start mb-6">
-                      <div className="w-12 h-12 rounded-xl bg-black border border-white/10 flex items-center justify-center text-lime group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(216,255,0,0.15)]">
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <span className="font-mono text-[10px] text-neutral-500 uppercase tracking-widest">
-                        {service.tag}
-                      </span>
-                    </div>
+          <section id="account" className="relative flex min-h-[94svh] items-center overflow-hidden bg-gradient-to-b from-[#12291D]/35 via-[#12291D]/48 to-[#12291D]/62 px-5 py-24 sm:px-8 lg:px-16">
+            <div className="mx-auto grid w-full max-w-[1280px] items-center gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:gap-20">
+              <motion.div initial={{ opacity: 0, x: -34 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.35 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="max-w-xl">
+                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.17em] text-[#D8C8A8]">02 &nbsp; / &nbsp; Your account</p>
+                <h2 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.05em] sm:text-6xl">A clear view,<br />from the first step.</h2>
+                <p className="mt-6 max-w-lg text-base leading-7 text-[#D8C8A8]">Bring account details, available balance, and recent activity into one steady view. Sign in to see your own information.</p>
+                <Link href="/login" className="mt-8 inline-flex items-center gap-2 border-b border-[#E8DCC4]/50 pb-2 text-sm font-semibold text-[#F5F0E6] transition hover:border-[#8B5CF6]">View your account <ArrowUpRight size={16} className="text-[#E8DCC4]" /></Link>
+              </motion.div>
 
-                    <h3 className="font-display text-2xl font-bold uppercase text-white mb-3">
-                      {service.title}
-                    </h3>
-
-                    <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">
-                      {service.desc}
-                    </p>
-                  </div>
-
-                  <div className="pt-6 mt-6 border-t border-white/[0.06] flex items-center gap-2 text-lime font-mono text-xs font-semibold group-hover:translate-x-1 transition-transform">
-                    <span>LEARN MORE</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+              <motion.div initial={{ opacity: 0, scale: 0.96, rotateY: -8 }} whileInView={{ opacity: 1, scale: 1, rotateY: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto w-full max-w-[620px]">
+                <div className="absolute -inset-8 rounded-[50%] bg-[#8B5CF6]/10 blur-3xl" />
+                <div className="relative overflow-hidden rounded-[2rem] border border-[#E8DCC4]/20 bg-[#142B1E]/80 p-6 shadow-[0_30px_100px_rgba(0,0,0,0.32)] backdrop-blur-xl sm:p-9">
+                  <div className="flex items-center justify-between border-b border-[#E8DCC4]/15 pb-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E8DCC4]/20 bg-[#1F3D2B] text-[#E8DCC4]"><WalletCards size={19} strokeWidth={1.5} /></div><div><p className="text-sm font-semibold">Account overview</p><p className="mt-1 text-xs text-[#A9AA9D]">Your personal banking</p></div></div><span className="h-2 w-2 rounded-full bg-[#8B5CF6] shadow-[0_0_16px_#8B5CF6]" /></div>
+                  <div className="py-8"><p className="text-xs uppercase tracking-[0.13em] text-[#A9AA9D]">Available balance</p><div className="mt-3 flex items-end gap-3"><span className="font-display text-4xl tracking-[-0.04em] sm:text-5xl">••••••</span><span className="mb-2 text-sm text-[#D8C8A8]">Sign in to view</span></div></div>
+                  <div className="grid grid-cols-[1fr_auto] items-end gap-5 border-t border-[#E8DCC4]/15 pt-5">
+                    <div><p className="text-xs uppercase tracking-[0.12em] text-[#A9AA9D]">Recent activity</p><div className="mt-5 flex h-20 items-end gap-2" aria-hidden="true">{[28, 48, 37, 62, 44, 73, 54, 82, 58, 70, 46, 66].map((height, index) => <motion.span key={index} initial={{ height: 4 }} whileInView={{ height }} viewport={{ once: true }} transition={{ duration: 0.5, delay: index * 0.025 }} className={`w-full rounded-t-sm ${index === 7 ? 'bg-[#8B5CF6]' : 'bg-[#D8C8A8]/45'}`} />)}</div></div>
+                    <div className="pb-1 text-right"><p className="text-xs text-[#A9AA9D]">Transfers</p><MoveUpRight className="ml-auto mt-3 text-[#E8DCC4]" size={20} strokeWidth={1.5} /></div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          SECTION 3 — ENTERPRISE SECURITY & CUSTOMER TRUST
-      ========================================================================= */}
-      <section id="security" className="py-24 bg-[#080808] relative overflow-hidden">
-        <div className="absolute top-1/2 right-1/4 w-[500px] h-[500px] bg-lime/[0.03] rounded-full blur-[140px] pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Column: Heading and Value Prop */}
-            <div className="lg:col-span-5">
-              <span className="font-mono text-xs uppercase tracking-widest text-lime px-2.5 py-1 rounded bg-lime/10 border border-lime/20 inline-block mb-3">
-                PEACE OF MIND
-              </span>
-              <h2 className="font-display text-4xl sm:text-6xl uppercase font-bold text-white tracking-tight mb-6">
-                PROTECTION THAT NEVER SLEEPS.
-              </h2>
-              <p className="text-neutral-400 text-sm leading-relaxed mb-8">
-                Traditional banks notify you after unauthorized funds have already left your account. SafePay evaluates every transaction before authorization, intercepting fraud in real time.
-              </p>
-
-              <div className="p-6 rounded-2xl bg-[#111215] border border-white/10 space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-lime/10 border border-lime/20 flex items-center justify-center text-lime">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="font-display text-sm font-bold uppercase text-white">Instant Escrow Quarantine</h4>
-                    <p className="text-xs text-neutral-400">Suspicious activities never deduct from your balance without your confirmation.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-lime/10 border border-lime/20 flex items-center justify-center text-lime">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="font-display text-sm font-bold uppercase text-white">Non-Destructive Accounting</h4>
-                    <p className="text-xs text-neutral-400">Available balance and ledger balance remain segregated for full financial safety.</p>
-                  </div>
-                </div>
-              </div>
+              </motion.div>
             </div>
+          </section>
 
-            {/* Right Column: 4 Pillars Grid */}
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {securityPillars.map((pillar, idx) => {
-                const Icon = pillar.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="p-6 rounded-2xl bg-[#121316] border border-white/[0.08] hover:border-lime/30 transition-colors"
-                  >
-                    <div className="w-10 h-10 rounded-lg bg-black border border-white/10 flex items-center justify-center text-lime mb-4">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <h3 className="font-display text-xl font-bold uppercase text-white mb-2">
-                      {pillar.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-                      {pillar.desc}
-                    </p>
+          <section id="payments" className="relative flex min-h-[100svh] items-center overflow-hidden bg-gradient-to-b from-[#12291D]/52 via-[#142B1E]/35 to-[#12291D]/42 px-5 py-24 sm:px-8 lg:px-16">
+            <div className="mx-auto grid w-full max-w-[1280px] items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-24">
+              <div className="order-2 lg:order-1">
+                <motion.div initial={{ opacity: 0, y: 34 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="relative overflow-hidden rounded-[2rem] border border-[#E8DCC4]/20 bg-[#12291D]/72 p-7 backdrop-blur-md sm:p-10">
+                  <div className="mb-12 flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D8C8A8]">A considered transfer</p><h3 className="mt-3 font-display text-2xl font-medium">One step at a time.</h3></div><MoveUpRight className="mt-1 text-[#E8DCC4]" size={23} strokeWidth={1.4} /></div>
+                  <div className="relative grid grid-cols-3 gap-3 sm:gap-6">
+                    <motion.div initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: 1, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className="absolute left-[13%] right-[13%] top-6 h-px origin-left bg-gradient-to-r from-[#D8C8A8]/50 via-[#8B5CF6] to-[#D8C8A8]/50" />
+                    {[{ icon: WalletCards, label: 'Enter details' }, { icon: Check, label: 'Review' }, { icon: ArrowRight, label: 'Submit' }].map(({ icon: Icon, label }, index) => (
+                      <motion.div key={label} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.6 }} transition={{ duration: 0.5, delay: 0.25 + index * 0.16, ease: [0.22, 1, 0.36, 1] }} className="relative z-10 flex flex-col items-center gap-3 text-center">
+                        <div className={`flex h-12 w-12 items-center justify-center rounded-full border ${index === 1 ? 'border-[#8B5CF6] bg-[#8B5CF6] text-white shadow-[0_0_24px_rgba(139,92,246,0.45)]' : 'border-[#E8DCC4]/45 bg-[#1F3D2B] text-[#E8DCC4]'}`}><Icon size={18} strokeWidth={1.5} /></div>
+                        <span className="text-xs text-[#D8C8A8] sm:text-sm">{label}</span>
+                      </motion.div>
+                    ))}
                   </div>
-                );
-              })}
+                  <div className="mt-11 flex items-center gap-3 border-t border-[#E8DCC4]/15 pt-5 text-sm text-[#D8C8A8]"><ShieldCheck size={17} className="shrink-0 text-[#E8DCC4]" strokeWidth={1.6} /><span>Review the details before you submit.</span></div>
+                </motion.div>
+              </div>
+              <motion.div initial={{ opacity: 0, x: 36 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.35 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="relative isolate order-1 max-w-xl lg:order-2">
+                <div aria-hidden="true" className="pointer-events-none absolute -inset-x-8 -inset-y-8 -z-10 rounded-[2rem]" style={{ backgroundImage: 'linear-gradient(90deg, rgba(18,41,29,0.98), rgba(18,41,29,0.95) 48%, rgba(18,41,29,0.86))', backdropFilter: 'blur(6px)' }} />
+                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.17em] text-[#D8C8A8]">03 &nbsp; / &nbsp; Payments</p>
+                <h2 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.05em] sm:text-6xl">A deliberate path<br />from here to there.</h2>
+                <p className="mt-6 max-w-lg text-base leading-7 text-[#D8C8A8]">Choose a transfer type, add recipient and amount details, then review your information before you send.</p>
+                <Link href="/transfer" className="mt-8 inline-flex h-12 items-center gap-3 rounded-full border border-[#E8DCC4]/40 px-5 text-sm font-medium text-[#F5F0E6] transition duration-300 hover:-translate-y-0.5 hover:border-[#E8DCC4] hover:bg-[#1F3D2B]">Go to transfers <ArrowRight size={16} className="text-[#E8DCC4]" /></Link>
+              </motion.div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* =========================================================================
-          SECTION 4 — INTERACTIVE EXPERIENCE SHOWCASE
-      ========================================================================= */}
-      <section id="experience" className="py-24 bg-[#0E0F12] border-t border-b border-white/[0.08]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="font-mono text-xs uppercase tracking-widest text-lime px-2.5 py-1 rounded bg-lime/10 border border-lime/20 inline-block mb-3">
-              PREMIUM EXPERIENCE
-            </span>
-            <h2 className="font-display text-4xl sm:text-6xl uppercase font-bold text-white tracking-tight mb-4">
-              INTUITIVE INTERFACES FOR WEB & DESKTOP.
-            </h2>
-            <p className="text-neutral-400 text-sm leading-relaxed">
-              Designed from the ground up for modern financial management. Seamlessly transition between web banking and our dedicated high-performance desktop client.
-            </p>
-
-            {/* Tab Selector */}
-            <div className="inline-flex p-1.5 rounded-xl bg-black border border-white/10 mt-8 font-mono text-xs uppercase">
-              <button
-                onClick={() => setActiveTab('customer')}
-                className={`px-5 py-2.5 rounded-lg transition-all ${
-                  activeTab === 'customer'
-                    ? 'bg-lime text-black font-semibold shadow-[0_0_15px_rgba(216,255,0,0.3)]'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                Customer Dashboard
-              </button>
-              <button
-                onClick={() => setActiveTab('transfers')}
-                className={`px-5 py-2.5 rounded-lg transition-all ${
-                  activeTab === 'transfers'
-                    ? 'bg-lime text-black font-semibold shadow-[0_0_15px_rgba(216,255,0,0.3)]'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                Instant Transfers
-              </button>
-              <button
-                onClick={() => setActiveTab('desktop')}
-                className={`px-5 py-2.5 rounded-lg transition-all ${
-                  activeTab === 'desktop'
-                    ? 'bg-lime text-black font-semibold shadow-[0_0_15px_rgba(216,255,0,0.3)]'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                Desktop Application
-              </button>
+          <section id="security" className="relative flex min-h-[94svh] items-center overflow-hidden bg-gradient-to-b from-sand-light/90 via-sand/92 to-sand/94 px-5 py-24 text-[#20231F] sm:px-8 lg:px-16">
+            <div className="mx-auto grid w-full max-w-[1280px] items-center gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-24">
+              <motion.div initial={{ opacity: 0, x: -28 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}>
+                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.17em] text-[#526456]">04 &nbsp; / &nbsp; Security and visibility</p>
+                <h2 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.05em] sm:text-6xl">A record you<br />can return to.</h2>
+                <p className="mt-6 max-w-md text-base leading-7 text-[#526456]">Follow transaction status, revisit past activity, and keep your account details close at hand.</p>
+                <Link href="/transactions" className="mt-8 inline-flex items-center gap-2 border-b border-[#526456]/50 pb-2 text-sm font-semibold text-[#1F3D2B] transition hover:border-[#8B5CF6]">View transaction history <ArrowUpRight size={16} /></Link>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, scale: 0.92, rotate: 2 }} whileInView={{ opacity: 1, scale: 1, rotate: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto flex aspect-[1.18] w-full max-w-[650px] items-center justify-center overflow-hidden rounded-[2rem] border border-[#1F3D2B]/15 bg-[#1F3D2B]">
+                <div className="absolute inset-0 architectural-grid opacity-25" />
+                {[88, 68, 48, 28].map((size, index) => <motion.div key={size} animate={{ scale: [1, 1.035, 1], opacity: [0.45, 0.72, 0.45] }} transition={{ duration: 5 + index, repeat: Infinity, ease: 'easeInOut', delay: index * 0.25 }} style={{ width: `${size}%`, height: `${size}%` }} className={`absolute rounded-full border ${index === 1 ? 'border-[#8B5CF6]/75' : 'border-[#E8DCC4]/40'}`} />)}
+                <div className="relative z-10 flex max-w-[240px] flex-col items-center text-center text-[#F5F0E6]"><div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#E8DCC4]/35 bg-[#12291D]/60 text-[#E8DCC4]"><LockKeyhole size={22} strokeWidth={1.4} /></div><p className="font-display text-2xl font-medium tracking-[-0.025em]">Know where things stand.</p><p className="mt-3 text-sm leading-6 text-[#D8C8A8]">Your activity, status, and account access in one place.</p></div>
+                <div className="absolute bottom-6 left-7 text-[10px] uppercase tracking-[0.16em] text-[#D8C8A8]">Personal record&nbsp; / &nbsp;SafePay</div>
+              </motion.div>
             </div>
-          </div>
+          </section>
 
-          {/* Interactive Screen Mockup Card */}
-          <div className="rounded-2xl bg-[#141519] border border-white/10 p-6 sm:p-10 shadow-2xl">
-            {activeTab === 'customer' && (
-              <div className="space-y-8">
-                {/* Simulated Customer Dashboard Header */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-white/10">
-                  <div>
-                    <span className="font-mono text-xs text-lime uppercase tracking-widest">
-                      SAVINGS ACCOUNT · ACC-100000000002
-                    </span>
-                    <h3 className="font-display text-3xl sm:text-4xl font-bold uppercase text-white mt-1">
-                      ₹100,000.00
-                    </h3>
-                    <div className="flex items-center gap-2 mt-1 font-mono text-xs text-neutral-400">
-                      <span>Available Balance: <span className="text-white font-semibold">₹100,000.00</span></span>
-                      <span>·</span>
-                      <span className="text-emerald-400 inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Active & Protected
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex gap-3">
-                    <Link
-                      href="/transfer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-lime hover:bg-lime-hover text-black font-semibold text-xs tracking-wide transition-all shadow-[0_0_15px_rgba(216,255,0,0.3)]"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>SEND MONEY</span>
-                    </Link>
-                    <Link
-                      href="/dashboard"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-900 border border-white/10 text-white font-mono text-xs hover:border-white/30 transition-colors"
-                    >
-                      <span>VIEW FULL DASHBOARD</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-
-                {/* Simulated Activity Stream */}
-                <div>
-                  <h4 className="font-mono text-xs uppercase tracking-wider text-neutral-400 mb-4">
-                    Recent Verified Transactions
-                  </h4>
-                  <div className="space-y-3 font-mono text-xs">
-                    <div className="p-4 rounded-xl bg-black/60 border border-white/5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="text-white font-semibold">Transfer to ACC-100000000001</div>
-                          <div className="text-[11px] text-neutral-500">PAYMENT · Settled Instantly</div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-emerald-400 font-semibold">- ₹2,500.00</div>
-                        <div className="text-[10px] text-neutral-500">VERIFIED & APPROVED</div>
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-black/60 border border-white/5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="text-white font-semibold">Direct Deposit</div>
-                          <div className="text-[11px] text-neutral-500">CASH_IN · Account Credit</div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-lime font-semibold">+ ₹50,000.00</div>
-                        <div className="text-[10px] text-neutral-500">SETTLED IN LEDGER</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'transfers' && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-white/10">
-                  <div>
-                    <span className="font-mono text-xs text-lime uppercase tracking-widest">
-                      SEAMLESS DISPATCH
-                    </span>
-                    <h3 className="font-display text-2xl font-bold uppercase text-white mt-1">
-                      Direct Peer-to-Peer Payments
-                    </h3>
-                  </div>
-                  <div className="font-mono text-xs text-neutral-400">
-                    Protected by Real-Time Fraud Shield
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-                  <div className="p-5 rounded-xl bg-black/60 border border-white/5 space-y-2">
-                    <span className="text-neutral-500">01. Choose Recipient</span>
-                    <div className="text-white font-semibold">Account Number or ID</div>
-                    <p className="text-neutral-400 text-[11px]">Instant automated validation ensures funds only reach verified active accounts.</p>
-                  </div>
-                  <div className="p-5 rounded-xl bg-black/60 border border-white/5 space-y-2">
-                    <span className="text-neutral-500">02. Enter Amount</span>
-                    <div className="text-white font-semibold">INR Transfer Presets</div>
-                    <p className="text-neutral-400 text-[11px]">Quick chips for ₹500, ₹1,000, ₹5,000, or custom amounts up to your authorized limit.</p>
-                  </div>
-                  <div className="p-5 rounded-xl bg-black/60 border border-white/5 space-y-2">
-                    <span className="text-neutral-500">03. Pre-Auth Shield</span>
-                    <div className="text-lime font-semibold">Sub-Second Clearance</div>
-                    <p className="text-neutral-400 text-[11px]">Autonomous behavioral verification clears legitimate payments instantly.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'desktop' && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-white/10">
-                  <div>
-                    <span className="font-mono text-xs text-lime uppercase tracking-widest">
-                      HIGH-PERFORMANCE CLIENT
-                    </span>
-                    <h3 className="font-display text-2xl font-bold uppercase text-white mt-1">
-                      Native Desktop Banking Client
-                    </h3>
-                  </div>
-                  <div className="font-mono text-xs text-neutral-400">
-                    Pure Java Swing & Java 2D Engine
-                  </div>
-                </div>
-
-                <div className="p-6 rounded-xl bg-black/60 border border-white/10 space-y-4 text-xs font-mono">
-                  <div className="flex items-center gap-3 text-neutral-300">
-                    <CreditCard className="w-5 h-5 text-lime" />
-                    <span className="font-semibold text-white">Full-featured native desktop banking matching the web design language.</span>
-                  </div>
-                  <div className="text-neutral-400 leading-relaxed">
-                    Designed for power users and enterprise surveillance. Features hardware-accelerated vector graphics, 3D animated card perspectives, real-time balance trend spline charts, and instant transaction processing.
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-[11px]">
-                    <div className="p-3 rounded-lg bg-neutral-900/80 border border-white/5">
-                      <span className="text-lime font-semibold">3D Vector Graphics</span>
-                      <p className="text-neutral-400 mt-0.5">Smooth perspective rotation and lighting in pure Java 2D.</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-neutral-900/80 border border-white/5">
-                      <span className="text-lime font-semibold">EDT Thread Safety</span>
-                      <p className="text-neutral-400 mt-0.5">Off-thread background processing ensures smooth 60 FPS interactions.</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-neutral-900/80 border border-white/5">
-                      <span className="text-lime font-semibold">Instant Synchronization</span>
-                      <p className="text-neutral-400 mt-0.5">Shared account state seamlessly accessible from web and desktop.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          <section id="help" className="relative flex min-h-[82svh] items-center overflow-hidden bg-gradient-to-b from-[#12291D]/94 via-[#12291D]/86 to-[#12291D]/98 px-5 py-24 sm:px-8 lg:px-16">
+            <div className="pointer-events-none absolute inset-0 architectural-grid opacity-25" />
+            <motion.div initial={{ opacity: 0, y: 32 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.35 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto flex w-full max-w-[1280px] flex-col items-start justify-between gap-10 md:flex-row md:items-end">
+              <div className="max-w-3xl"><p className="mb-5 text-xs font-semibold uppercase tracking-[0.17em] text-[#D8C8A8]">05 &nbsp; / &nbsp; Begin when you’re ready</p><h2 className="font-display text-5xl font-semibold leading-[0.98] tracking-[-0.055em] sm:text-7xl">A steadier view<br />starts here.</h2><p className="mt-6 max-w-xl text-base leading-7 text-[#D8C8A8]">Bring your everyday banking into focus with SafePay.</p></div>
+              <div className="flex flex-wrap gap-3"><Link href="/register" className="group inline-flex h-12 items-center gap-3 rounded-full bg-[#E8DCC4] px-6 text-sm font-semibold text-[#12291D] transition duration-300 hover:-translate-y-0.5 hover:bg-[#F5F0E6]">Open an account <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link><Link href="/login" className="inline-flex h-12 items-center gap-2 rounded-full border border-[#E8DCC4]/35 px-5 text-sm font-medium text-[#F5F0E6] transition hover:border-[#E8DCC4]">Sign in <LockKeyhole size={15} className="text-[#E8DCC4]" /></Link></div>
+            </motion.div>
+            <div className="absolute bottom-8 right-8 hidden items-center gap-2 text-xs text-[#D8C8A8] lg:flex"><Clock3 size={15} /> Take the next step at your pace</div>
+          </section>
         </div>
-      </section>
-
-      {/* =========================================================================
-          SECTION 5 — FINAL CALL TO ACTION
-      ========================================================================= */}
-      <section className="py-24 bg-[#080808] relative overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-lime/[0.05] rounded-full blur-[140px] pointer-events-none" />
-
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <span className="font-mono text-xs uppercase tracking-widest text-lime px-2.5 py-1 rounded bg-lime/10 border border-lime/20 inline-block mb-4">
-            EXPERIENCE NEXT-GEN BANKING
-          </span>
-          <h2 className="font-display text-5xl sm:text-7xl uppercase font-bold text-white tracking-tight mb-6">
-            SECURE YOUR FINANCIAL FUTURE WITH SAFEPAY.
-          </h2>
-          <p className="text-neutral-400 text-sm sm:text-base max-w-xl mx-auto mb-10 leading-relaxed">
-            Open an account in seconds. Transfer funds instantly, monitor your balances with complete clarity, and enjoy autonomous fraud protection.
-          </p>
-
-          <div className="flex flex-wrap justify-center items-center gap-4">
-            <Link
-              href="/register"
-              className="inline-flex items-center gap-3 px-8 py-4 rounded-xl bg-lime hover:bg-lime-hover text-black font-semibold text-sm tracking-wide transition-all shadow-[0_0_30px_rgba(216,255,0,0.4)] hover:shadow-[0_0_40px_rgba(216,255,0,0.6)]"
-            >
-              <span>GET STARTED NOW</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 px-6 py-4 rounded-xl bg-neutral-900 border border-white/10 hover:border-white/30 text-white font-mono text-xs uppercase tracking-wider transition-colors"
-            >
-              <Lock className="w-3.5 h-3.5 text-lime" />
-              <span>ACCESS ACCOUNT</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
+      </main>
       <Footer />
     </div>
   );

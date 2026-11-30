@@ -44,11 +44,21 @@ public class TransactionFeatureExtractor implements FeatureExtractor {
                 ? transaction.getTransactionTypeValue()
                 : "PAYMENT";
 
+        // Pre-transaction enriched features (computed before authorization, zero future leakage)
+        double effectiveBalance = Math.max(0.0, balance);
+        double effectiveAmount = Math.max(0.0, amount);
+        double drainRatio = effectiveBalance >= 0.0 ? effectiveAmount / (effectiveBalance + 1.0) : effectiveAmount;
+        double balanceDiff = balance - amount;
+        int isCompleteDrain = Math.abs(amount - balance) < 0.01 ? 1 : 0;
+
         features.setAmount(amount);
         features.setAccountBalance(balance);
         features.setTransactionType(transactionType);
         features.setTransactionHour(transactionTime.getHour());
         features.setTransactionDayOfWeek(transactionTime.getDayOfWeek().getValue());
+        features.setDrainRatio(drainRatio);
+        features.setBalanceDiff(balanceDiff);
+        features.setIsCompleteDrain(isCompleteDrain);
 
         List<Transaction> previousTransactions = (account != null && transactionRepository != null)
                 ? transactionRepository.findByAccountOrderByTransactionTimeDesc(account)

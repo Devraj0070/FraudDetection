@@ -22,32 +22,33 @@ import com.frauddetection.frauddetection.dto.TransactionSummaryDto;
 
 /**
  * Custom Java 2D vector chart rendering recent transaction activity with
- * a smooth spline trend curve, Electric Neon Lime area gradient fill, glowing highlight markers,
- * and floating dark tooltip card matching the SafePay Obsidian design system.
+ * a smooth spline trend curve, Neon Lime area gradient fill, glowing highlight markers,
+ * and dark tooltip card matching the SafePay Obsidian design system.
  */
 public class TransactionAmountChart extends JComponent {
 
     private final List<TransactionSummaryDto> transactions = new ArrayList<>();
 
     // Status & Accent Colors
-    public static final Color COLOR_APPROVED = new Color(16, 185, 129);   // #10B981 (Green)
-    public static final Color COLOR_BLOCKED = new Color(239, 68, 68);     // #EF4444 (Red)
-    public static final Color COLOR_DECLINED = new Color(245, 158, 11);   // #F59E0B (Amber)
+    public static final Color COLOR_APPROVED = new Color(16, 185, 129);   // #10B981 Emerald
+    public static final Color COLOR_BLOCKED = new Color(239, 68, 68);     // #EF4444 Crimson
+    public static final Color COLOR_DECLINED = new Color(245, 158, 11);   // #F59E0B Amber
     public static final Color COLOR_PENDING = new Color(245, 158, 11);
 
-    public static final Color COLOR_LIME_PRIMARY = new Color(216, 255, 0); // #D8FF00 Electric Lime
-    public static final Color COLOR_LIME_DIM = new Color(216, 255, 0, 40);
-    public static final Color COLOR_PURPLE_PRIMARY = COLOR_LIME_PRIMARY;   // Compatibility alias
-    public static final Color COLOR_PURPLE_LIGHT = new Color(216, 255, 0, 120);
+    public static final Color COLOR_LIME_PRIMARY = new Color(232, 220, 196); // #C6F36B Neon Lime
+    public static final Color COLOR_EMERALD_TREND = COLOR_LIME_PRIMARY;
+    public static final Color COLOR_LIME_DIM = new Color(139, 92, 246, 34);
+    public static final Color COLOR_PURPLE_PRIMARY = DashboardFrame.COLOR_PURPLE_PRIMARY;
+    public static final Color COLOR_PURPLE_LIGHT = new Color(139, 92, 246, 56);
 
-    public static final Color COLOR_GRID_LINE = new Color(36, 36, 36);     // #242424
-    public static final Color COLOR_TEXT_LABEL = new Color(156, 163, 175); // #9CA3AF
-    public static final Color COLOR_TOOLTIP_BG = new Color(17, 17, 17, 245); // #111111
+    public static final Color COLOR_GRID_LINE = new Color(28, 35, 29);     // #1C231D Grid Line
+    public static final Color COLOR_TEXT_LABEL = new Color(169, 170, 157); // #9AA49A
+    public static final Color COLOR_TOOLTIP_BG = new Color(17, 21, 18, 245); // #111512 Glass
 
-    private static final Font FONT_AXIS = new Font("Segoe UI", Font.PLAIN, 10);
+    private static final Font FONT_AXIS = new Font("Consolas", Font.PLAIN, 10);
     private static final Font FONT_TOOLTIP_VAL = new Font("Consolas", Font.BOLD, 12);
     private static final Font FONT_TOOLTIP_LABEL = new Font("Segoe UI", Font.PLAIN, 10);
-    private static final Font FONT_EMPTY = new Font("Segoe UI", Font.BOLD, 13);
+    private static final Font FONT_EMPTY = new Font("Segoe UI", Font.BOLD, 12);
 
     // Hover tooltip state
     private int hoveredPointIndex = -1;
@@ -147,10 +148,10 @@ public class TransactionAmountChart extends JComponent {
         int h = getHeight();
 
         // Dark card background
-        g2.setColor(new Color(22, 22, 22));
-        g2.fillRoundRect(0, 0, w, h, 14, 14);
-        g2.setColor(new Color(36, 36, 36));
-        g2.drawRoundRect(0, 0, w - 1, h - 1, 14, 14);
+        g2.setColor(new Color(23, 47, 34));
+        g2.fillRoundRect(0, 0, w, h, 8, 8);
+        g2.setColor(new Color(61, 82, 64));
+        g2.drawRoundRect(0, 0, w - 1, h - 1, 8, 8);
 
         if (transactions.isEmpty()) {
             paintEmptyState(g2, w, h);
@@ -166,10 +167,10 @@ public class TransactionAmountChart extends JComponent {
         }
         maxVal = Math.ceil(maxVal * 1.25);
 
-        int padLeft = 65;
-        int padRight = 35;
-        int padTop = 35;
-        int padBottom = 38;
+        int padLeft = 70;
+        int padRight = 30;
+        int padTop = 30;
+        int padBottom = 32;
 
         int chartW = w - padLeft - padRight;
         int chartH = h - padTop - padBottom;
@@ -192,7 +193,6 @@ public class TransactionAmountChart extends JComponent {
             double val = tx.amount() != null ? tx.amount().doubleValue() : 0.0;
             double px = n > 1 ? padLeft + i * stepX : padLeft + chartW / 2.0;
             double normalizedY = (val / maxVal);
-            // Apply draw-in animation
             double py = (padTop + chartH) - (normalizedY * chartH * animProgress);
             pointCoordinates.add(new PointInfo(px, py, tx));
         }
@@ -200,10 +200,10 @@ public class TransactionAmountChart extends JComponent {
         // 3. Draw Spline Area Gradient
         drawSplineArea(g2, pointCoordinates, padTop + chartH);
 
-        // 4. Draw Electric Lime Spline Stroke
+        // 4. Draw Neon Lime Spline Stroke
         drawSplineLine(g2, pointCoordinates);
 
-        // 5. Draw Glowing Data Point Markers
+        // 5. Draw Point Markers
         drawPointMarkers(g2, pointCoordinates);
 
         // 6. Draw Hover Tooltip if active
@@ -217,7 +217,6 @@ public class TransactionAmountChart extends JComponent {
     private void drawGridAndAxes(Graphics2D g2, int padLeft, int padRight, int padTop, int padBottom,
                                  int chartW, int chartH, double maxVal) {
         g2.setFont(FONT_AXIS);
-        g2.setColor(COLOR_GRID_LINE);
         g2.setStroke(new BasicStroke(1.0f));
 
         int gridLines = 4;
@@ -228,7 +227,7 @@ public class TransactionAmountChart extends JComponent {
 
             double labelVal = maxVal * (1.0 - (double) i / gridLines);
             g2.setColor(COLOR_TEXT_LABEL);
-            String label = "₹ " + String.format("%,.0f", labelVal);
+            String label = "\u20B9 " + String.format("%,.0f", labelVal);
             g2.drawString(label, 8, y + 4);
         }
     }
@@ -240,25 +239,28 @@ public class TransactionAmountChart extends JComponent {
         path.moveTo(pts.get(0).x, pts.get(0).y);
 
         for (int i = 0; i < pts.size() - 1; i++) {
-            PointInfo p0 = pts.get(i);
-            PointInfo p1 = pts.get(i + 1);
-            double ctrlX1 = p0.x + (p1.x - p0.x) / 2.0;
-            double ctrlY1 = p0.y;
-            double ctrlX2 = p0.x + (p1.x - p0.x) / 2.0;
-            double ctrlY2 = p1.y;
-            path.curveTo(ctrlX1, ctrlY1, ctrlX2, ctrlY2, p1.x, p1.y);
+            PointInfo p0 = i > 0 ? pts.get(i - 1) : pts.get(i);
+            PointInfo p1 = pts.get(i);
+            PointInfo p2 = pts.get(i + 1);
+            PointInfo p3 = i < pts.size() - 2 ? pts.get(i + 2) : p2;
+
+            double cp1x = p1.x + (p2.x - p0.x) / 6.0;
+            double cp1y = p1.y + (p2.y - p0.y) / 6.0;
+            double cp2x = p2.x - (p3.x - p1.x) / 6.0;
+            double cp2y = p2.y - (p3.y - p1.y) / 6.0;
+
+            path.curveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
         }
 
-        // Close path to baseline for area fill
         path.lineTo(pts.get(pts.size() - 1).x, baselineY);
         path.lineTo(pts.get(0).x, baselineY);
         path.closePath();
 
-        GradientPaint areaGrad = new GradientPaint(
-                0, (float) pts.get(0).y, new Color(216, 255, 0, 75),
-                0, baselineY, new Color(216, 255, 0, 0)
+        GradientPaint gp = new GradientPaint(
+                0, (float) pts.get(0).y, new Color(139, 92, 246, 48),
+                0, baselineY, new Color(139, 92, 246, 0)
         );
-        g2.setPaint(areaGrad);
+        g2.setPaint(gp);
         g2.fill(path);
     }
 
@@ -269,111 +271,88 @@ public class TransactionAmountChart extends JComponent {
         path.moveTo(pts.get(0).x, pts.get(0).y);
 
         for (int i = 0; i < pts.size() - 1; i++) {
-            PointInfo p0 = pts.get(i);
-            PointInfo p1 = pts.get(i + 1);
-            double ctrlX1 = p0.x + (p1.x - p0.x) / 2.0;
-            double ctrlY1 = p0.y;
-            double ctrlX2 = p0.x + (p1.x - p0.x) / 2.0;
-            double ctrlY2 = p1.y;
-            path.curveTo(ctrlX1, ctrlY1, ctrlX2, ctrlY2, p1.x, p1.y);
+            PointInfo p0 = i > 0 ? pts.get(i - 1) : pts.get(i);
+            PointInfo p1 = pts.get(i);
+            PointInfo p2 = pts.get(i + 1);
+            PointInfo p3 = i < pts.size() - 2 ? pts.get(i + 2) : p2;
+
+            double cp1x = p1.x + (p2.x - p0.x) / 6.0;
+            double cp1y = p1.y + (p2.y - p0.y) / 6.0;
+            double cp2x = p2.x - (p3.x - p1.x) / 6.0;
+            double cp2y = p2.y - (p3.y - p1.y) / 6.0;
+
+            path.curveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
         }
 
-        // Glowing outer halo
-        g2.setColor(new Color(216, 255, 0, 60));
-        g2.setStroke(new BasicStroke(5.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        // Soft outer glow stroke
+        g2.setColor(new Color(139, 92, 246, 40));
+        g2.setStroke(new BasicStroke(4.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.draw(path);
 
-        // Core crisp lime line
+        // Core Neon Lime stroke
         g2.setColor(COLOR_LIME_PRIMARY);
-        g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setStroke(new BasicStroke(2.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.draw(path);
     }
 
     private void drawPointMarkers(Graphics2D g2, List<PointInfo> pts) {
         for (int i = 0; i < pts.size(); i++) {
             PointInfo pt = pts.get(i);
-            boolean isHover = (i == hoveredPointIndex);
+            boolean isHovered = (i == hoveredPointIndex);
 
-            int outerR = isHover ? 14 : 8;
-            int innerR = isHover ? 6 : 4;
+            int r = isHovered ? 6 : 4;
+            g2.setColor(new Color(18, 41, 29));
+            g2.fillOval((int) (pt.x - r), (int) (pt.y - r), r * 2, r * 2);
 
-            // Ambient glow
-            g2.setColor(new Color(216, 255, 0, isHover ? 160 : 70));
-            g2.fillOval((int) (pt.x - outerR / 2.0), (int) (pt.y - outerR / 2.0), outerR, outerR);
-
-            // Core dot
-            Color dotColor = getStatusColor(pt.dto.status());
-            g2.setColor(dotColor);
-            g2.fillOval((int) (pt.x - innerR / 2.0), (int) (pt.y - innerR / 2.0), innerR, innerR);
-
-            g2.setColor(Color.WHITE);
-            g2.setStroke(new BasicStroke(1.0f));
-            g2.drawOval((int) (pt.x - innerR / 2.0), (int) (pt.y - innerR / 2.0), innerR, innerR);
+            g2.setColor(COLOR_LIME_PRIMARY);
+            g2.setStroke(new BasicStroke(isHovered ? 2.5f : 1.5f));
+            g2.drawOval((int) (pt.x - r), (int) (pt.y - r), r * 2, r * 2);
         }
     }
 
     private void drawTooltip(Graphics2D g2, PointInfo pt, int w, int h) {
-        String amtStr = pt.dto.amount() != null
-                ? "₹ " + String.format("%,.2f", pt.dto.amount().doubleValue())
-                : "₹ 0.00";
-        String typeStatus = pt.dto.transactionType() + " • " + pt.dto.status();
+        String amt = "\u20B9 " + String.format("%,.2f", pt.tx.amount() != null ? pt.tx.amount().doubleValue() : 0.0);
+        String type = pt.tx.transactionType() != null ? pt.tx.transactionType() : "TRANSACTION";
+        String status = pt.tx.status() != null ? pt.tx.status() : "APPROVED";
 
-        int boxW = 150;
+        int boxW = 145;
         int boxH = 50;
         int boxX = (int) pt.x - boxW / 2;
         int boxY = (int) pt.y - boxH - 12;
 
-        if (boxX < 10) boxX = 10;
-        if (boxX + boxW > w - 10) boxX = w - boxW - 10;
-        if (boxY < 5) boxY = (int) pt.y + 14;
+        if (boxX < 8) boxX = 8;
+        if (boxX + boxW > w - 8) boxX = w - boxW - 8;
+        if (boxY < 8) boxY = (int) pt.y + 12;
 
-        // Tooltip box
         g2.setColor(COLOR_TOOLTIP_BG);
-        g2.fillRoundRect(boxX, boxY, boxW, boxH, 12, 12);
-        g2.setColor(new Color(36, 36, 36));
-        g2.setStroke(new BasicStroke(1.2f));
-        g2.drawRoundRect(boxX, boxY, boxW, boxH, 12, 12);
+        g2.fillRoundRect(boxX, boxY, boxW, boxH, 6, 6);
+        g2.setColor(new Color(61, 82, 64));
+        g2.drawRoundRect(boxX, boxY, boxW - 1, boxH - 1, 6, 6);
 
-        // Tooltip text
         g2.setFont(FONT_TOOLTIP_VAL);
-        g2.setColor(COLOR_LIME_PRIMARY);
-        g2.drawString(amtStr, boxX + 12, boxY + 22);
+        g2.setColor(new Color(245, 240, 230));
+        g2.drawString(amt, boxX + 10, boxY + 18);
 
         g2.setFont(FONT_TOOLTIP_LABEL);
-        g2.setColor(getStatusColor(pt.dto.status()));
-        g2.drawString(typeStatus, boxX + 12, boxY + 38);
-    }
-
-    private Color getStatusColor(String status) {
-        if (status == null) return COLOR_APPROVED;
-        return switch (status.toUpperCase()) {
-            case "APPROVED" -> COLOR_APPROVED;
-            case "BLOCKED" -> COLOR_BLOCKED;
-            case "DECLINED" -> COLOR_DECLINED;
-            default -> COLOR_PENDING;
-        };
+        g2.setColor(COLOR_TEXT_LABEL);
+        g2.drawString(type + " \u2022 " + status, boxX + 10, boxY + 36);
     }
 
     private void paintEmptyState(Graphics2D g2, int w, int h) {
-        g2.setColor(new Color(22, 22, 22));
-        g2.fillRoundRect(10, 10, w - 20, h - 20, 16, 16);
-        g2.setColor(new Color(36, 36, 36));
-        g2.drawRoundRect(10, 10, w - 20, h - 20, 16, 16);
-
         g2.setFont(FONT_EMPTY);
-        g2.setColor(new Color(156, 163, 175));
-        String msg = "No transaction velocity recorded yet";
-        int strW = g2.getFontMetrics().stringWidth(msg);
-        g2.drawString(msg, (w - strW) / 2, h / 2 + 5);
+        g2.setColor(COLOR_TEXT_LABEL);
+        String msg = "No transaction velocity history recorded.";
+        int sw = g2.getFontMetrics().stringWidth(msg);
+        g2.drawString(msg, (w - sw) / 2, h / 2 + 5);
     }
 
     private static class PointInfo {
         final double x, y;
-        final TransactionSummaryDto dto;
-        PointInfo(double x, double y, TransactionSummaryDto dto) {
+        final TransactionSummaryDto tx;
+        PointInfo(double x, double y, TransactionSummaryDto tx) {
             this.x = x;
             this.y = y;
-            this.dto = dto;
+            this.tx = tx;
         }
     }
 }

@@ -67,16 +67,16 @@ public class TransactionHistoryPanel extends JPanel {
     public static final String STATE_ERROR = "STATE_ERROR";
 
     // Finora / SafePay Design Tokens
-    public static final Color COLOR_PURPLE_PRIMARY = new Color(216, 255, 0); // #D8FF00 Electric Lime
-    public static final Color COLOR_PURPLE_LIGHT = new Color(216, 255, 0, 100);
-    public static final Color COLOR_PURPLE_PILL = new Color(216, 255, 0, 35);
-    public static final Color COLOR_HERO_BG = new Color(22, 22, 22);
-    public static final Color COLOR_CARD_WHITE = new Color(22, 22, 22);
-    public static final Color COLOR_CARD_OUTLINE = new Color(36, 36, 36);
-    public static final Color COLOR_BORDER_SUBTLE = new Color(36, 36, 36);
+    public static final Color COLOR_PURPLE_PRIMARY = DashboardFrame.COLOR_PURPLE_PRIMARY;
+    public static final Color COLOR_PURPLE_LIGHT = new Color(255, 255, 255, 50);
+    public static final Color COLOR_PURPLE_PILL = new Color(255, 255, 255, 20);
+    public static final Color COLOR_HERO_BG = new Color(23, 47, 34);
+    public static final Color COLOR_CARD_WHITE = new Color(23, 47, 34);
+    public static final Color COLOR_CARD_OUTLINE = new Color(61, 82, 64);
+    public static final Color COLOR_BORDER_SUBTLE = new Color(61, 82, 64);
     public static final Color COLOR_TEXT_MAIN = Color.WHITE;
-    public static final Color COLOR_TEXT_SUBTLE = new Color(156, 163, 175);
-    public static final Color COLOR_INPUT_BG = new Color(17, 17, 17);
+    public static final Color COLOR_TEXT_SUBTLE = new Color(169, 170, 157);
+    public static final Color COLOR_INPUT_BG = new Color(13, 33, 23);
 
     public static final Color COLOR_STATUS_APPROVED = new Color(22, 163, 74); // #16A34A
     public static final Color COLOR_STATUS_BLOCKED = new Color(220, 38, 38);  // #DC2626
@@ -174,6 +174,7 @@ public class TransactionHistoryPanel extends JPanel {
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        scrollPane.getVerticalScrollBar().setUI(new BaseAppFrame.DarkScrollBarUI());
 
         add(scrollPane, BorderLayout.CENTER);
     }
@@ -216,7 +217,7 @@ public class TransactionHistoryPanel extends JPanel {
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblTitle.setForeground(COLOR_TEXT_MAIN);
 
-        JLabel lblSub = new JLabel("Inspect verified account transactions, search records, and view AI risk classifications.");
+        JLabel lblSub = new JLabel("Review transaction details, search records, and track status.");
         lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSub.setForeground(COLOR_TEXT_SUBTLE);
 
@@ -230,12 +231,12 @@ public class TransactionHistoryPanel extends JPanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
         actions.setOpaque(false);
 
-        btnRefresh = new JButton("⟳ Refresh Ledger") {
+        btnRefresh = new JButton("Refresh Ledger") {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(22, 22, 22));
+                g2.setColor(new Color(23, 47, 34));
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
                 g2.setColor(COLOR_PURPLE_PRIMARY);
                 g2.setStroke(new BasicStroke(1.0f));
@@ -245,7 +246,7 @@ public class TransactionHistoryPanel extends JPanel {
             }
         };
         btnRefresh.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnRefresh.setForeground(COLOR_PURPLE_PRIMARY);
+        btnRefresh.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         btnRefresh.setContentAreaFilled(false);
         btnRefresh.setBorderPainted(false);
         btnRefresh.setFocusPainted(false);
@@ -274,7 +275,7 @@ public class TransactionHistoryPanel extends JPanel {
         card.setLayout(new FlowLayout(FlowLayout.LEFT, 24, 6));
 
         lblTotalCount = new JLabel("0");
-        lblTotalVolume = new JLabel("₹ 0.00");
+        lblTotalVolume = new JLabel("\u20B9 0.00");
         lblApprovedCount = new JLabel("0");
         lblPendingCount = new JLabel("0");
         lblDeclinedCount = new JLabel("0");
@@ -376,9 +377,10 @@ public class TransactionHistoryPanel extends JPanel {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(COLOR_PURPLE_PRIMARY);
+                boolean hover = getModel().isRollover();
+                g2.setColor(hover ? DashboardFrame.COLOR_LIME_HOVER : DashboardFrame.COLOR_LIME_PRIMARY);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-                g2.setColor(Color.WHITE);
+                g2.setColor(new Color(18, 41, 29));
                 g2.setFont(getFont());
                 int sw = g2.getFontMetrics().stringWidth(getText());
                 int sh = g2.getFontMetrics().getAscent();
@@ -433,7 +435,7 @@ public class TransactionHistoryPanel extends JPanel {
 
     private void styleComboBox(JComboBox<String> combo) {
         combo.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        combo.setBackground(Color.WHITE);
+        combo.setBackground(new Color(23, 47, 34));
         combo.setPreferredSize(new Dimension(130, 32));
         combo.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -442,7 +444,7 @@ public class TransactionHistoryPanel extends JPanel {
                 setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
                 if (isSelected) {
                     setBackground(COLOR_PURPLE_PILL);
-                    setForeground(COLOR_PURPLE_PRIMARY);
+                    setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
                 } else {
                     setBackground(Color.WHITE);
                     setForeground(COLOR_TEXT_MAIN);
@@ -463,7 +465,8 @@ public class TransactionHistoryPanel extends JPanel {
         lblSection.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblSection.setForeground(COLOR_TEXT_MAIN);
 
-        JLabel lblHint = new JLabel("Double-click any transaction or select to inspect AI assessment details");
+        JLabel lblHint = new JLabel("Double-click transaction for details");
+        lblHint.setPreferredSize(new Dimension(260, 20));
         lblHint.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblHint.setForeground(COLOR_TEXT_SUBTLE);
 
@@ -477,7 +480,7 @@ public class TransactionHistoryPanel extends JPanel {
         transactionTable.setShowGrid(false);
         transactionTable.setIntercellSpacing(new Dimension(0, 0));
         transactionTable.setFillsViewportHeight(true);
-        transactionTable.setBackground(Color.WHITE);
+        transactionTable.setBackground(new Color(23, 47, 34));
         transactionTable.setSelectionBackground(new Color(243, 232, 255));
         transactionTable.setSelectionForeground(COLOR_TEXT_MAIN);
         transactionTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -486,7 +489,8 @@ public class TransactionHistoryPanel extends JPanel {
         JTableHeader th = transactionTable.getTableHeader();
         th.setFont(new Font("Segoe UI", Font.BOLD, 11));
         th.setForeground(COLOR_TEXT_SUBTLE);
-        th.setBackground(new Color(248, 250, 252));
+        th.setBackground(new Color(23, 47, 34));
+        th.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(61, 82, 64)));
         th.setPreferredSize(new Dimension(0, 32));
         th.setReorderingAllowed(false);
 
@@ -503,7 +507,7 @@ public class TransactionHistoryPanel extends JPanel {
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
                 l.setFont(new Font("Segoe UI", Font.BOLD, 11));
-                l.setForeground(COLOR_PURPLE_PRIMARY);
+                l.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
                 l.setHorizontalAlignment(SwingConstants.CENTER);
                 return l;
             }
@@ -527,7 +531,7 @@ public class TransactionHistoryPanel extends JPanel {
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
                 l.setFont(new Font("Segoe UI", Font.BOLD, 11));
-                l.setForeground(COLOR_PURPLE_PRIMARY);
+                l.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
                 l.setHorizontalAlignment(SwingConstants.CENTER);
                 return l;
             }
@@ -547,9 +551,10 @@ public class TransactionHistoryPanel extends JPanel {
         });
 
         JScrollPane tableScroll = new JScrollPane(transactionTable);
+        tableScroll.getVerticalScrollBar().setUI(new BaseAppFrame.DarkScrollBarUI());
         tableScroll.setBorder(BorderFactory.createLineBorder(COLOR_BORDER_SUBTLE, 1));
         tableScroll.setBackground(Color.WHITE);
-        tableScroll.getViewport().setBackground(new Color(22, 22, 22));
+        tableScroll.getViewport().setBackground(new Color(23, 47, 34));
         tableScroll.setPreferredSize(new Dimension(0, 380));
 
         card.add(tableScroll, BorderLayout.CENTER);
@@ -567,14 +572,14 @@ public class TransactionHistoryPanel extends JPanel {
 
         JLabel lbl = new JLabel("Retrieving transaction history from SafePay server...");
         lbl.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lbl.setForeground(COLOR_PURPLE_PRIMARY);
+        lbl.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         lbl.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JProgressBar pb = new JProgressBar();
         pb.setIndeterminate(true);
         pb.setMaximumSize(new Dimension(280, 8));
         pb.setPreferredSize(new Dimension(280, 8));
-        pb.setForeground(COLOR_PURPLE_PRIMARY);
+        pb.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         pb.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         inner.add(Box.createVerticalGlue());
@@ -596,7 +601,7 @@ public class TransactionHistoryPanel extends JPanel {
         inner.setLayout(new BoxLayout(inner, BoxLayout.Y_AXIS));
         inner.setOpaque(false);
 
-        JLabel lblIcon = new JLabel("🔍");
+        JLabel lblIcon = new JLabel("[EMPTY]");
         lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 36));
         lblIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -626,7 +631,7 @@ public class TransactionHistoryPanel extends JPanel {
             }
         };
         btnClear.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnClear.setForeground(COLOR_PURPLE_PRIMARY);
+        btnClear.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         btnClear.setPreferredSize(new Dimension(110, 32));
         btnClear.setMaximumSize(new Dimension(110, 32));
         btnClear.setContentAreaFilled(false);
@@ -664,7 +669,7 @@ public class TransactionHistoryPanel extends JPanel {
         inner.setLayout(new BoxLayout(inner, BoxLayout.Y_AXIS));
         inner.setOpaque(false);
 
-        JLabel lblIcon = new JLabel("⚠️");
+        JLabel lblIcon = new JLabel("[ALERT]");
         lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 36));
         lblIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -791,7 +796,7 @@ public class TransactionHistoryPanel extends JPanel {
         }
 
         lblTotalCount.setText(String.valueOf(total));
-        lblTotalVolume.setText(String.format(Locale.US, "₹ %,.2f", totalVolume));
+        lblTotalVolume.setText(String.format(Locale.US, "\u20B9 %,.2f", totalVolume));
         lblApprovedCount.setText(String.valueOf(approved));
         lblPendingCount.setText(String.valueOf(pending));
         lblDeclinedCount.setText(String.valueOf(declined));
@@ -813,7 +818,7 @@ public class TransactionHistoryPanel extends JPanel {
         loadingPanel.setBackground(Color.WHITE);
         JLabel lblLoading = new JLabel("Fetching transaction details from server...", SwingConstants.CENTER);
         lblLoading.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblLoading.setForeground(COLOR_PURPLE_PRIMARY);
+        lblLoading.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         loadingPanel.add(lblLoading, BorderLayout.CENTER);
         dialog.add(loadingPanel, BorderLayout.CENTER);
 
@@ -893,9 +898,9 @@ public class TransactionHistoryPanel extends JPanel {
         root.add(Box.createVerticalStrut(14));
 
         // Big Amount Display
-        JLabel lblAmount = new JLabel(String.format(Locale.US, "₹ %,.2f", resp.amount() != null ? resp.amount() : BigDecimal.ZERO));
+        JLabel lblAmount = new JLabel(String.format(Locale.US, "\u20B9 %,.2f", resp.amount() != null ? resp.amount() : BigDecimal.ZERO));
         lblAmount.setFont(new Font("Segoe UI", Font.BOLD, 26));
-        lblAmount.setForeground(COLOR_PURPLE_PRIMARY);
+        lblAmount.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         root.add(lblAmount);
         root.add(Box.createVerticalStrut(18));
 
@@ -904,7 +909,7 @@ public class TransactionHistoryPanel extends JPanel {
         root.add(createDetailRow("Timestamp", resp.transactionTime()));
         root.add(createDetailRow("System Outcome", resp.message()));
         if (resp.newBalance() != null) {
-            root.add(createDetailRow("Account Balance", String.format(Locale.US, "₹ %,.2f", resp.newBalance())));
+            root.add(createDetailRow("Account Balance", String.format(Locale.US, "\u20B9 %,.2f", resp.newBalance())));
         }
 
         root.add(Box.createVerticalStrut(12));
@@ -920,7 +925,7 @@ public class TransactionHistoryPanel extends JPanel {
 
         JLabel lblSecurityHeader = new JLabel("Security & Verification Status");
         lblSecurityHeader.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblSecurityHeader.setForeground(COLOR_PURPLE_PRIMARY);
+        lblSecurityHeader.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
 
         String status = resp.status() != null ? resp.status().toUpperCase() : "UNKNOWN";
         JLabel lblStatusSummary = new JLabel();
@@ -1038,9 +1043,9 @@ public class TransactionHistoryPanel extends JPanel {
                 case 0 -> "#" + tx.id();
                 case 1 -> tx.transactionTime() != null ? tx.transactionTime() : "—";
                 case 2 -> tx.transactionType() != null ? tx.transactionType() : "—";
-                case 3 -> tx.amount() != null ? String.format(Locale.US, "₹ %,.2f", tx.amount()) : "₹ 0.00";
+                case 3 -> tx.amount() != null ? String.format(Locale.US, "\u20B9 %,.2f", tx.amount()) : "\u20B9 0.00";
                 case 4 -> tx.status() != null ? tx.status() : "UNKNOWN";
-                case 5 -> "Details →";
+                case 5 -> "Details \u2192";
                 default -> "";
             };
         }

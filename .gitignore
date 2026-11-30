@@ -40,6 +40,7 @@ ml/dataset/paysim_train.csv
 ml/dataset/paysim_test.csv
 ml/dataset/paysim_realistic_test.csv
 ml/dataset/fraud_train.csv
+ml/dataset/fraud_train_undersampled_100to1.csv
 ml/dataset/fraud_validation.csv
 ml/dataset/fraud_test.csv
 
@@ -53,6 +54,11 @@ frontend/out/
 frontend/build/
 *.tsbuildinfo
 frontend/*.tsbuildinfo
+
+# Local environment files (keep shared examples visible)
+.env
+.env.*
+!.env.example
 
 # Temporary artifacts & tool state
 .claude/

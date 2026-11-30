@@ -14,27 +14,27 @@ import weka.core.SerializationHelper;
 public class ModelEvaluationTest {
 
     @Test
-    @DisplayName("Evaluate production model baseline on independent held-out test dataset")
+    @DisplayName("Evaluate production model on previously consulted test dataset")
     void shouldEvaluateProductionModelOnTestSet() throws Exception {
 
         String productionModelPath = "ml/models/fraud_random_forest_final.model";
         String testingFile = "ml/dataset/fraud_test.csv";
 
-        // Load the existing production model
         RandomForest model = (RandomForest) SerializationHelper.read(productionModelPath);
 
         DatasetLoader datasetLoader = new DatasetLoader();
-        Instances testDataset = datasetLoader.loadDataset(testingFile);
+        Instances testDataset = datasetLoader.loadEnrichedDataset(testingFile);
 
         Evaluation evaluation = new Evaluation(testDataset);
         evaluation.evaluateModel(model, testDataset);
 
+        int fraudIndex = testDataset.classAttribute().indexOfValue("1");
         double accuracy = evaluation.pctCorrect() / 100.0;
-        double precision = evaluation.precision(1);
-        double recall = evaluation.recall(1);
-        double f1 = evaluation.fMeasure(1);
-        double prAuc = evaluation.areaUnderPRC(1);
-        double rocAuc = evaluation.areaUnderROC(1);
+        double precision = evaluation.precision(fraudIndex);
+        double recall = evaluation.recall(fraudIndex);
+        double f1 = evaluation.fMeasure(fraudIndex);
+        double prAuc = evaluation.areaUnderPRC(fraudIndex);
+        double rocAuc = evaluation.areaUnderROC(fraudIndex);
 
         double[][] cm = evaluation.confusionMatrix();
         double tn = cm[0][0];
@@ -65,7 +65,7 @@ public class ModelEvaluationTest {
     }
 
     @Test
-    @DisplayName("Calibrate threshold on validation dataset and evaluate on independent test dataset")
+    @DisplayName("Calibrate threshold on validation dataset and evaluate on test dataset")
     void shouldEvaluateCalibratedThresholdPerformance() throws Exception {
         String productionModelPath = "ml/models/fraud_random_forest_final.model";
         String validationFile = "ml/dataset/fraud_validation.csv";
@@ -74,11 +74,9 @@ public class ModelEvaluationTest {
         RandomForest model = (RandomForest) SerializationHelper.read(productionModelPath);
         DatasetLoader datasetLoader = new DatasetLoader();
 
-        // Step 1: Validation Dataset (Calibration and Threshold Tuning without Data Leakage)
-        System.out.println("=========================================================================================");
-        System.out.println("STEP 1: THRESHOLD CALIBRATION ON VALIDATION DATASET (" + validationFile + ")");
-        System.out.println("=========================================================================================");
-        Instances validationDataset = datasetLoader.loadDataset(validationFile);
+        Instances validationDataset = datasetLoader.loadEnrichedDataset(validationFile);
+
+        int fraudIndex = validationDataset.classAttribute().indexOfValue("1");
         int valInstances = validationDataset.numInstances();
         double[] valProbabilities = new double[valInstances];
         int[] valLabels = new int[valInstances];
@@ -86,14 +84,14 @@ public class ModelEvaluationTest {
         for (int i = 0; i < valInstances; i++) {
             Instance inst = validationDataset.instance(i);
             valLabels[i] = (int) inst.classValue();
-            valProbabilities[i] = model.distributionForInstance(inst)[1];
+            valProbabilities[i] = model.distributionForInstance(inst)[fraudIndex];
         }
 
-        System.out.printf("%-10s %-8s %-8s %-8s %-8s %-10s %-10s %-10s %-10s %-10s %-10s%n",
-                "Threshold", "TP", "FP", "FN", "TN", "Accuracy", "Precision", "Recall", "F1", "FPR", "FNR");
-        System.out.println("-----------------------------------------------------------------------------------------");
+        System.out.println("=========================================================================================");
+        System.out.println("STEP 1: THRESHOLD CALIBRATION ON VALIDATION DATASET (" + validationFile + ")");
+        System.out.println("=========================================================================================");
 
-        double[] thresholds = {0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50};
+        double[] thresholds = {0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80};
         double bestValF1 = -1.0;
         double bestValThreshold = 0.50;
 
@@ -101,38 +99,29 @@ public class ModelEvaluationTest {
             int tp = 0, fp = 0, fn = 0, tn = 0;
             for (int i = 0; i < valInstances; i++) {
                 boolean predictedFraud = valProbabilities[i] >= tau;
-                boolean actualFraud = valLabels[i] == 1;
-
+                boolean actualFraud = valLabels[i] == fraudIndex;
                 if (predictedFraud && actualFraud) tp++;
                 else if (predictedFraud && !actualFraud) fp++;
                 else if (!predictedFraud && actualFraud) fn++;
                 else tn++;
             }
 
-            double accuracy = (double) (tp + tn) / valInstances;
             double precision = (tp + fp) > 0 ? (double) tp / (tp + fp) : 0.0;
             double recall = (tp + fn) > 0 ? (double) tp / (tp + fn) : 0.0;
             double f1 = (precision + recall) > 0 ? 2 * (precision * recall) / (precision + recall) : 0.0;
-            double fpr = (fp + tn) > 0 ? (double) fp / (fp + tn) : 0.0;
-            double fnr = (fn + tp) > 0 ? (double) fn / (fn + tp) : 0.0;
 
             if (f1 > bestValF1) {
                 bestValF1 = f1;
                 bestValThreshold = tau;
             }
-
-            System.out.printf("tau = %4.2f  %-8d %-8d %-8d %-8d %-10.4f %-10.4f %-10.4f %-10.4f %-10.4f %-10.4f%n",
-                    tau, tp, fp, fn, tn, accuracy, precision, recall, f1, fpr, fnr);
         }
-        System.out.println("-----------------------------------------------------------------------------------------");
-        System.out.printf("Validation Optimal F1 Threshold: tau = %.2f (F1 = %.4f)%n", bestValThreshold, bestValF1);
-        System.out.println("=========================================================================================\n");
 
-        // Step 2: Independent Evaluation on Test Dataset (zero leakage)
+        System.out.printf("Best Validation Threshold: tau = %.2f (F1 = %.4f)%n", bestValThreshold, bestValF1);
         System.out.println("=========================================================================================");
-        System.out.println("STEP 2: INDEPENDENT EVALUATION ON TEST DATASET (" + testingFile + ")");
-        System.out.println("=========================================================================================");
-        Instances testDataset = datasetLoader.loadDataset(testingFile);
+
+        // Step 2: Test Dataset
+        Instances testDataset = datasetLoader.loadEnrichedDataset(testingFile);
+
         int testInstances = testDataset.numInstances();
         double[] testProbabilities = new double[testInstances];
         int[] testLabels = new int[testInstances];
@@ -140,19 +129,21 @@ public class ModelEvaluationTest {
         for (int i = 0; i < testInstances; i++) {
             Instance inst = testDataset.instance(i);
             testLabels[i] = (int) inst.classValue();
-            testProbabilities[i] = model.distributionForInstance(inst)[1];
+            testProbabilities[i] = model.distributionForInstance(inst)[fraudIndex];
         }
 
+        System.out.println("=========================================================================================");
+        System.out.println("STEP 2: TEST DATASET EVALUATION ACROSS THRESHOLDS (" + testingFile + ")");
+        System.out.println("=========================================================================================");
         System.out.printf("%-10s %-8s %-8s %-8s %-8s %-10s %-10s %-10s %-10s %-10s %-10s%n",
                 "Threshold", "TP", "FP", "FN", "TN", "Accuracy", "Precision", "Recall", "F1", "FPR", "FNR");
-        System.out.println("-----------------------------------------------------------------------------------------");
+        System.out.println("---------------------------------------------------------------------------------------------------------------------");
 
         for (double tau : thresholds) {
             int tp = 0, fp = 0, fn = 0, tn = 0;
             for (int i = 0; i < testInstances; i++) {
                 boolean predictedFraud = testProbabilities[i] >= tau;
-                boolean actualFraud = testLabels[i] == 1;
-
+                boolean actualFraud = testLabels[i] == fraudIndex;
                 if (predictedFraud && actualFraud) tp++;
                 else if (predictedFraud && !actualFraud) fp++;
                 else if (!predictedFraud && actualFraud) fn++;

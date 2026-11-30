@@ -38,7 +38,7 @@ export function Modal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
       <div
         className="fixed inset-0"
         onClick={onClose}
@@ -46,25 +46,30 @@ export function Modal({
       />
       <div
         className={cn(
-          'relative w-full max-w-lg rounded-2xl bg-[#121215] border border-white/10 p-6 shadow-2xl text-white z-10',
+          'relative w-full max-w-lg rounded-2xl bg-[#172F22] border border-[#3D5240] p-6 sm:p-7 shadow-2xl text-[#F5F0E6] z-10 space-y-4',
           className
         )}
       >
-        <div className="flex items-start justify-between mb-4">
+        <div className="flex items-start justify-between border-b border-[#3D5240] pb-3">
           <div>
-            <h3 className="font-display text-xl tracking-wide text-white">{title}</h3>
+            <h3 className="font-display font-bold text-base sm:text-lg text-[#F5F0E6] tracking-tight">
+              {title}
+            </h3>
             {description && (
-              <p className="text-xs font-mono text-neutral-400 mt-1">{description}</p>
+              <p className="text-xs text-[#D8C8A8] mt-0.5 font-sans">
+                {description}
+              </p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-1 rounded-lg text-[#D8C8A8] hover:text-[#F5F0E6] hover:bg-[#1F3D2B] transition-colors"
+            title="Close dialog"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="mt-2">{children}</div>
+        <div>{children}</div>
       </div>
     </div>
   );

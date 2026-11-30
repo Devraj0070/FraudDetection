@@ -4,6 +4,7 @@ import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -11,9 +12,7 @@ import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import java.awt.GridLayout;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
@@ -45,29 +44,26 @@ import com.frauddetection.frauddetection.dto.AuthResponse;
 /**
  * Premium Java Swing Desktop Authentication Window (Login & Registration) for SafePay.
  *
- * Implements the Unified SafePay Design Language:
- * - Canvas: Deep Obsidian (#080808) with ambient floating particles.
- * - Left Stage: BrandPane featuring Interactive 3D Titanium Banking Card with real-time
- *   mouse tilt physics, specular lighting reflection, and enterprise zero-fraud security guarantee.
- * - Right Stage: Obsidian Glassmorphic container (#161616, border #242424) with
- *   Electric Neon Lime (#D8FF00) primary action button, quick demo credential pills,
- *   dark textfields with focused lime glow, and eye password visibility toggles.
- * - Off-EDT background authentication via SwingWorker with instant visual feedback.
+ * Implements the SafePay Unified Fintech Design Language:
+ * - Canvas: Deep Carbon Obsidian (#0B0C10) with subtle ambient particle drift.
+ * - Left Stage: BrandPane featuring the SafePay identity and account navigation.
+ * - Right Stage: Responsive glassmorphic container with crisp high-contrast actions,
+ *   styled inputs and toggleable password visibility.
  */
 public class AuthFrame extends BaseAppFrame {
 
     private static final String CARD_LOGIN = "CARD_LOGIN";
     private static final String CARD_REGISTER = "CARD_REGISTER";
 
-    // Design Tokens (Matching Website)
-    public static final Color COLOR_OBSIDIAN_BG = new Color(8, 8, 8);         // #080808
-    public static final Color COLOR_SURFACE_DARK = new Color(17, 17, 17);      // #111111
-    public static final Color COLOR_CARD_SURFACE = new Color(22, 22, 22);      // #161616
-    public static final Color COLOR_CARD_BORDER = new Color(36, 36, 36);       // #242424
-    public static final Color COLOR_LIME_PRIMARY = new Color(216, 255, 0);     // #D8FF00
-    public static final Color COLOR_LIME_HOVER = new Color(194, 230, 0);       // #C2E600
-    public static final Color COLOR_TEXT_WHITE = Color.WHITE;
-    public static final Color COLOR_TEXT_MUTED = new Color(156, 163, 175);     // #9CA3AF
+    // Design Tokens
+    public static final Color COLOR_OBSIDIAN_BG = new Color(18, 41, 29);       // #0B0C10
+    public static final Color COLOR_SURFACE_DARK = new Color(23, 47, 34);      // #111319
+    public static final Color COLOR_CARD_SURFACE = new Color(31, 61, 43);      // #161921
+    public static final Color COLOR_CARD_BORDER = new Color(61, 82, 64);       // #262A36
+    public static final Color COLOR_LIME_PRIMARY = new Color(245, 240, 230);   // #F8FAFC High-contrast white CTA
+    public static final Color COLOR_LIME_HOVER = new Color(245, 240, 230);     // Warm off-white hover
+    public static final Color COLOR_TEXT_WHITE = new Color(245, 240, 230);
+    public static final Color COLOR_TEXT_MUTED = new Color(169, 170, 157);     // #9CA3AF
 
     // Backward compatibility aliases
     public static final Color COLOR_CANVAS_PINK = COLOR_OBSIDIAN_BG;
@@ -80,7 +76,7 @@ public class AuthFrame extends BaseAppFrame {
     public static final Color COLOR_INPUT_BG = COLOR_SURFACE_DARK;
 
     public static final Color COLOR_ALERT_ERR_BG = new Color(40, 10, 15);
-    public static final Color COLOR_ALERT_ERR_BORDER = new Color(239, 68, 68);
+    public static final Color COLOR_ALERT_ERR_BORDER = new Color(244, 63, 94);
     public static final Color COLOR_ALERT_ERR_TEXT = new Color(254, 202, 202);
     public static final Color COLOR_ALERT_SUCC_BG = new Color(10, 35, 20);
     public static final Color COLOR_ALERT_SUCC_BORDER = new Color(16, 185, 129);
@@ -96,7 +92,6 @@ public class AuthFrame extends BaseAppFrame {
     // 3D Card & Brand Pane
     private final BrandPane brandPane = new BrandPane();
     private final ParticleCanvas ambientCanvas = new ParticleCanvas();
-    private Timer animationTimer;
 
     // Login Form Components
     private final JTextField txtLoginUsername = createStyledTextField("Username or Email");
@@ -120,8 +115,8 @@ public class AuthFrame extends BaseAppFrame {
         this.apiClient = apiClient != null ? apiClient : new SafePayApiClient();
         this.onLoginSuccess = onLoginSuccess;
 
-        setSize(1100, 720);
-        setMinimumSize(new Dimension(980, 660));
+        setSize(1040, 700);
+        setMinimumSize(new Dimension(920, 600));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -132,24 +127,30 @@ public class AuthFrame extends BaseAppFrame {
         this(new SafePayApiClient(), null);
     }
 
+        public void showRegisterCard() {
+        cardLayout.show(cardsPanel, CARD_REGISTER);
+    }
+
+    public void showLoginCard() {
+        cardLayout.show(cardsPanel, CARD_LOGIN);
+    }
+
     public BrandPane getBrandPane() {
         return brandPane;
     }
 
     public void stopAnimationTimer() {
-        if (animationTimer != null && animationTimer.isRunning()) {
-            animationTimer.stop();
-        }
         ambientCanvas.stop();
     }
 
     private void initUI() {
         setLayout(new BorderLayout());
 
-        ambientCanvas.setLayout(new GridBagLayout());
+        ambientCanvas.setLayout(new BorderLayout());
+        ambientCanvas.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
-        // Main Centered Split Frame Container (Corner Radius 24px)
-        JPanel mainContainer = new JPanel(new BorderLayout()) {
+        // Responsive Split Frame Container
+        JPanel mainContainer = new JPanel(new GridLayout(1, 2, 1, 0)) {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -160,42 +161,37 @@ public class AuthFrame extends BaseAppFrame {
                 int h = getHeight();
 
                 // Drop shadow
-                g2.setColor(new Color(0, 0, 0, 160));
-                g2.fillRoundRect(6, 6, w - 12, h - 12, 24, 24);
+                g2.setColor(new Color(0, 0, 0, 180));
+                g2.fillRoundRect(4, 4, w - 8, h - 8, 20, 20);
 
                 // Container body
                 g2.setColor(COLOR_CARD_SURFACE);
-                g2.fillRoundRect(0, 0, w - 1, h - 1, 24, 24);
+                g2.fillRoundRect(0, 0, w - 1, h - 1, 20, 20);
 
                 // Perimeter Border
                 g2.setColor(COLOR_CARD_BORDER);
                 g2.setStroke(new BasicStroke(1.2f));
-                g2.drawRoundRect(0, 0, w - 1, h - 1, 24, 24);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 20, 20);
+
+                // Vertical Divider between stages
+                g2.drawLine(w / 2, 0, w / 2, h);
 
                 g2.dispose();
             }
         };
-        mainContainer.setPreferredSize(new Dimension(980, 580));
         mainContainer.setOpaque(false);
 
-        // --- LEFT PANE: BrandPane with 3D Card ---
-        brandPane.setPreferredSize(new Dimension(480, 580));
-        mainContainer.add(brandPane, BorderLayout.WEST);
-
-        // Divider
-        JPanel divider = new JPanel();
-        divider.setPreferredSize(new Dimension(1, 580));
-        divider.setBackground(COLOR_CARD_BORDER);
-        mainContainer.add(divider, BorderLayout.CENTER);
+        // --- LEFT PANE: BrandPane ---
+        mainContainer.add(brandPane);
 
         // --- RIGHT PANE: Form Switcher (Login / Register) ---
         cardsPanel.setOpaque(false);
         cardsPanel.add(buildLoginCard(), CARD_LOGIN);
         cardsPanel.add(buildRegisterCard(), CARD_REGISTER);
 
-        mainContainer.add(cardsPanel, BorderLayout.EAST);
+        mainContainer.add(cardsPanel);
 
-        ambientCanvas.add(mainContainer);
+        ambientCanvas.add(mainContainer, BorderLayout.CENTER);
         add(ambientCanvas, BorderLayout.CENTER);
 
         addWindowListener(new WindowAdapter() {
@@ -205,73 +201,85 @@ public class AuthFrame extends BaseAppFrame {
             }
         });
 
-        // 30 FPS animation timer for BrandPane ticks
-        animationTimer = new Timer(33, e -> brandPane.tickAnimation());
-        animationTimer.start();
     }
 
     private JPanel buildLoginCard() {
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.setOpaque(false);
-        form.setBorder(BorderFactory.createEmptyBorder(36, 40, 36, 40));
-        form.setPreferredSize(new Dimension(480, 580));
+        form.setBorder(BorderFactory.createEmptyBorder(28, 36, 24, 36));
 
-        // Segmented Switcher (LOGIN | REGISTER)
+        // Segmented Switcher (SIGN IN | REGISTER)
         form.add(buildSegmentedSwitcher(true));
-        form.add(Box.createVerticalStrut(18));
+        form.add(Box.createVerticalStrut(14));
 
-        // Quick Demo Account Testing Pills
-        form.add(buildDemoPills());
-        form.add(Box.createVerticalStrut(18));
+        JLabel accountHint = new JLabel("<html><div style='text-align:center;width:340px'>Sign in with your SafePay account details</div></html>");
+        accountHint.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        accountHint.setForeground(COLOR_TEXT_MUTED);
+        accountHint.setAlignmentX(Component.CENTER_ALIGNMENT);
+        form.add(accountHint);
+        form.add(Box.createVerticalStrut(14));
 
         // Alert Banner
         form.add(lblLoginAlert);
-        form.add(Box.createVerticalStrut(10));
+        form.add(Box.createVerticalStrut(8));
 
         // Username Field
         JLabel lblUser = new JLabel("ACCOUNT IDENTIFIER");
         lblUser.setFont(new Font("Segoe UI", Font.BOLD, 10));
         lblUser.setForeground(COLOR_TEXT_MUTED);
+        lblUser.setAlignmentX(Component.CENTER_ALIGNMENT);
         form.add(lblUser);
-        form.add(Box.createVerticalStrut(6));
+        form.add(Box.createVerticalStrut(4));
+        txtLoginUsername.setAlignmentX(Component.CENTER_ALIGNMENT);
         form.add(txtLoginUsername);
-        form.add(Box.createVerticalStrut(14));
+        form.add(Box.createVerticalStrut(12));
 
         // Password Field
         JLabel lblPass = new JLabel("PASSWORD");
         lblPass.setFont(new Font("Segoe UI", Font.BOLD, 10));
         lblPass.setForeground(COLOR_TEXT_MUTED);
+        lblPass.setAlignmentX(Component.CENTER_ALIGNMENT);
         form.add(lblPass);
-        form.add(Box.createVerticalStrut(6));
+        form.add(Box.createVerticalStrut(4));
 
         JPanel passRow = new JPanel(new BorderLayout(8, 0));
         passRow.setOpaque(false);
-        passRow.setMaximumSize(new Dimension(400, 42));
+        passRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        passRow.setAlignmentX(Component.CENTER_ALIGNMENT);
         passRow.add(txtLoginPassword, BorderLayout.CENTER);
         passRow.add(btnToggleLoginPass, BorderLayout.EAST);
         form.add(passRow);
-        form.add(Box.createVerticalStrut(24));
+        form.add(Box.createVerticalStrut(18));
 
         // Submit Action Button
-        btnLoginSubmit.addActionListener(e -> executeLogin());
-        txtLoginPassword.addActionListener(e -> executeLogin());
+        btnLoginSubmit.setAlignmentX(Component.CENTER_ALIGNMENT);
         form.add(btnLoginSubmit);
-
-        form.add(Box.createVerticalStrut(16));
+        btnLoginSubmit.addActionListener(e -> executeLogin());
+        form.add(Box.createVerticalStrut(14));
 
         // Switch to Register Link
-        JLabel lblSwitch = new JLabel("Don't have an account? Open SafePay Account");
-        lblSwitch.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblSwitch.setForeground(COLOR_LIME_PRIMARY);
+        JLabel lblSwitch = new JLabel("New to SafePay? Sign up   ");
+        lblSwitch.setPreferredSize(new Dimension(240, 22));
+        lblSwitch.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblSwitch.setForeground(COLOR_TEXT_MUTED);
         lblSwitch.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        lblSwitch.setAlignmentX(0.0f);
         lblSwitch.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                showRegisterCard();
+                cardLayout.show(cardsPanel, CARD_REGISTER);
+            }
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                lblSwitch.setForeground(Color.WHITE);
+            }
+            @Override
+            public void mouseExited(MouseEvent e) {
+                lblSwitch.setForeground(COLOR_TEXT_MUTED);
             }
         });
+
+        lblSwitch.setAlignmentX(Component.CENTER_ALIGNMENT);
         form.add(lblSwitch);
 
         return form;
@@ -281,171 +289,313 @@ public class AuthFrame extends BaseAppFrame {
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.setOpaque(false);
-        form.setBorder(BorderFactory.createEmptyBorder(28, 40, 28, 40));
-        form.setPreferredSize(new Dimension(480, 580));
+        form.setBorder(BorderFactory.createEmptyBorder(24, 36, 20, 36));
 
-        // Segmented Switcher (LOGIN | REGISTER)
+        // Segmented Switcher (SIGN IN | REGISTER)
         form.add(buildSegmentedSwitcher(false));
-        form.add(Box.createVerticalStrut(14));
+        form.add(Box.createVerticalStrut(12));
 
         // Alert Banner
         form.add(lblRegAlert);
-        form.add(Box.createVerticalStrut(8));
+        form.add(Box.createVerticalStrut(6));
 
-        // Username
-        JLabel lblUser = new JLabel("USERNAME");
+        // Desired Username
+        JLabel lblUser = new JLabel("DESIRED USERNAME");
         lblUser.setFont(new Font("Segoe UI", Font.BOLD, 10));
         lblUser.setForeground(COLOR_TEXT_MUTED);
         form.add(lblUser);
-        form.add(Box.createVerticalStrut(4));
+        form.add(Box.createVerticalStrut(3));
         form.add(txtRegUsername);
-        form.add(Box.createVerticalStrut(10));
+        form.add(Box.createVerticalStrut(8));
 
-        // Email
+        // Email Address
         JLabel lblEmail = new JLabel("EMAIL ADDRESS");
         lblEmail.setFont(new Font("Segoe UI", Font.BOLD, 10));
         lblEmail.setForeground(COLOR_TEXT_MUTED);
         form.add(lblEmail);
-        form.add(Box.createVerticalStrut(4));
+        form.add(Box.createVerticalStrut(3));
         form.add(txtRegEmail);
-        form.add(Box.createVerticalStrut(10));
+        form.add(Box.createVerticalStrut(8));
 
         // Password
-        JLabel lblPass = new JLabel("PASSWORD");
+        JLabel lblPass = new JLabel("PASSWORD (MIN 6 CHARACTERS)");
         lblPass.setFont(new Font("Segoe UI", Font.BOLD, 10));
         lblPass.setForeground(COLOR_TEXT_MUTED);
         form.add(lblPass);
-        form.add(Box.createVerticalStrut(4));
+        form.add(Box.createVerticalStrut(3));
 
-        JPanel passRow = new JPanel(new BorderLayout(8, 0));
-        passRow.setOpaque(false);
-        passRow.setMaximumSize(new Dimension(400, 38));
-        passRow.add(txtRegPassword, BorderLayout.CENTER);
-        passRow.add(btnToggleRegPass, BorderLayout.EAST);
-        form.add(passRow);
-        form.add(Box.createVerticalStrut(10));
+        JPanel passRow1 = new JPanel(new BorderLayout(8, 0));
+        passRow1.setOpaque(false);
+        passRow1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        passRow1.add(txtRegPassword, BorderLayout.CENTER);
+        passRow1.add(btnToggleRegPass, BorderLayout.EAST);
+        form.add(passRow1);
+        form.add(Box.createVerticalStrut(8));
 
         // Confirm Password
         JLabel lblConfirm = new JLabel("CONFIRM PASSWORD");
         lblConfirm.setFont(new Font("Segoe UI", Font.BOLD, 10));
         lblConfirm.setForeground(COLOR_TEXT_MUTED);
         form.add(lblConfirm);
-        form.add(Box.createVerticalStrut(4));
+        form.add(Box.createVerticalStrut(3));
 
-        JPanel confirmRow = new JPanel(new BorderLayout(8, 0));
-        confirmRow.setOpaque(false);
-        confirmRow.setMaximumSize(new Dimension(400, 38));
-        confirmRow.add(txtRegConfirmPassword, BorderLayout.CENTER);
-        confirmRow.add(btnToggleRegConfirmPass, BorderLayout.EAST);
-        form.add(confirmRow);
-        form.add(Box.createVerticalStrut(20));
+        JPanel passRow2 = new JPanel(new BorderLayout(8, 0));
+        passRow2.setOpaque(false);
+        passRow2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        passRow2.add(txtRegConfirmPassword, BorderLayout.CENTER);
+        passRow2.add(btnToggleRegConfirmPass, BorderLayout.EAST);
+        form.add(passRow2);
+        form.add(Box.createVerticalStrut(14));
 
         // Submit Action Button
-        btnRegSubmit.addActionListener(e -> executeRegister());
         form.add(btnRegSubmit);
-        form.add(Box.createVerticalStrut(12));
+        btnRegSubmit.addActionListener(e -> executeRegistration());
+        form.add(Box.createVerticalStrut(10));
 
-        // Back to Login Link
-        JLabel lblBack = new JLabel("Already registered? Sign In to SafePay");
-        lblBack.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblBack.setForeground(COLOR_LIME_PRIMARY);
-        lblBack.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        lblBack.setAlignmentX(0.0f);
-        lblBack.addMouseListener(new MouseAdapter() {
+        // Switch to Login Link
+        JLabel lblSwitch = new JLabel("Already registered? Sign in   ");
+        lblSwitch.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblSwitch.setForeground(COLOR_TEXT_MUTED);
+        lblSwitch.setAlignmentX(0.5f);
+        lblSwitch.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        lblSwitch.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                showLoginCard();
+                cardLayout.show(cardsPanel, CARD_LOGIN);
+            }
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                lblSwitch.setForeground(Color.WHITE);
+            }
+            @Override
+            public void mouseExited(MouseEvent e) {
+                lblSwitch.setForeground(COLOR_TEXT_MUTED);
             }
         });
-        form.add(lblBack);
+        form.add(lblSwitch);
 
         return form;
     }
 
     private JPanel buildSegmentedSwitcher(boolean isLoginActive) {
-        JPanel switcher = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        JPanel switcher = new JPanel(new FlowLayout(FlowLayout.CENTER, 24, 0));
         switcher.setOpaque(false);
-        switcher.setAlignmentX(0.0f);
+        switcher.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        switcher.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JButton btnLoginTab = createTabButton("SIGN IN", isLoginActive);
-        btnLoginTab.addActionListener(e -> showLoginCard());
+        JLabel btnLogin = new JLabel("SIGN IN");
+        btnLogin.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnLogin.setForeground(isLoginActive ? Color.WHITE : COLOR_TEXT_MUTED);
+        btnLogin.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnLogin.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                cardLayout.show(cardsPanel, CARD_LOGIN);
+            }
+        });
 
-        JButton btnRegTab = createTabButton("REGISTER", !isLoginActive);
-        btnRegTab.addActionListener(e -> showRegisterCard());
+        JLabel btnRegister = new JLabel("REGISTER");
+        btnRegister.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnRegister.setForeground(!isLoginActive ? Color.WHITE : COLOR_TEXT_MUTED);
+        btnRegister.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnRegister.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                cardLayout.show(cardsPanel, CARD_REGISTER);
+            }
+        });
 
-        switcher.add(btnLoginTab);
-        switcher.add(btnRegTab);
-
+        switcher.add(btnLogin);
+        switcher.add(btnRegister);
         return switcher;
     }
 
-    private JPanel buildDemoPills() {
-        JPanel pillBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        pillBox.setOpaque(false);
-        pillBox.setAlignmentX(0.0f);
+    private JTextField createStyledTextField(String placeholder) {
+        JTextField tf = new JTextField(placeholder) {
+            private boolean showingPlaceholder = true;
 
-        JLabel lblQuick = new JLabel("DEMO ACCESS:");
-        lblQuick.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        lblQuick.setForeground(COLOR_TEXT_MUTED);
-        pillBox.add(lblQuick);
+            {
+                setForeground(COLOR_TEXT_MUTED);
+                addFocusListener(new FocusAdapter() {
+                    @Override
+                    public void focusGained(FocusEvent e) {
+                        if (showingPlaceholder) {
+                            setText("");
+                            setForeground(COLOR_TEXT_WHITE);
+                            showingPlaceholder = false;
+                        }
+                    }
 
-        JButton btnUserPill = createPillSmall("Demo Customer");
-        btnUserPill.addActionListener(e -> {
-            txtLoginUsername.setText("user");
-            txtLoginPassword.setText("User@123");
-            txtLoginUsername.setForeground(Color.WHITE);
-            txtLoginPassword.setForeground(Color.WHITE);
-            lblLoginAlert.setVisible(false);
-        });
-        pillBox.add(btnUserPill);
+                    @Override
+                    public void focusLost(FocusEvent e) {
+                        if (getText().trim().isEmpty()) {
+                            setText(placeholder);
+                            setForeground(COLOR_TEXT_MUTED);
+                            showingPlaceholder = true;
+                        }
+                    }
+                });
+            }
 
-        JButton btnAdminPill = createPillSmall("Administrator");
-        btnAdminPill.addActionListener(e -> {
-            txtLoginUsername.setText("admin");
-            txtLoginPassword.setText("Admin@123");
-            txtLoginUsername.setForeground(Color.WHITE);
-            txtLoginPassword.setForeground(Color.WHITE);
-            lblLoginAlert.setVisible(false);
-        });
-        pillBox.add(btnAdminPill);
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        return pillBox;
+                g2.setColor(COLOR_INPUT_BG);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+
+                boolean focused = hasFocus();
+                g2.setColor(focused ? new Color(183, 161, 232) : COLOR_CARD_BORDER);
+                g2.setStroke(new BasicStroke(focused ? 1.5f : 1.0f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        tf.setFont(new Font("Consolas", Font.PLAIN, 12));
+        tf.setCaretColor(Color.WHITE);
+        tf.setOpaque(false);
+        tf.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        tf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        return tf;
     }
 
-    public void showLoginCard() {
-        cardLayout.show(cardsPanel, CARD_LOGIN);
-        lblLoginAlert.setVisible(false);
-        txtLoginUsername.requestFocusInWindow();
+    private JPasswordField createStyledPasswordField() {
+        JPasswordField pf = new JPasswordField() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                g2.setColor(COLOR_INPUT_BG);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+
+                boolean focused = hasFocus();
+                g2.setColor(focused ? new Color(183, 161, 232) : COLOR_CARD_BORDER);
+                g2.setStroke(new BasicStroke(focused ? 1.5f : 1.0f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        pf.setFont(new Font("Consolas", Font.PLAIN, 12));
+        pf.setForeground(Color.WHITE);
+        pf.setCaretColor(Color.WHITE);
+        pf.setOpaque(false);
+        pf.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        pf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        return pf;
     }
 
-    public void showRegisterCard() {
-        cardLayout.show(cardsPanel, CARD_REGISTER);
-        lblRegAlert.setVisible(false);
-        txtRegUsername.requestFocusInWindow();
+    private JButton createEyeToggleButton() {
+        JButton btn = new JButton("Show") {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(24, 27, 36));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.setColor(COLOR_CARD_BORDER);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btn.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        btn.setForeground(COLOR_TEXT_MUTED);
+        btn.setPreferredSize(new Dimension(64, 36));
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.addActionListener(e -> {
+            boolean isLogin = btn == btnToggleLoginPass;
+            JPasswordField target = isLogin ? txtLoginPassword : (btn == btnToggleRegPass ? txtRegPassword : txtRegConfirmPassword);
+            if (target.getEchoChar() != (char) 0) {
+                target.setEchoChar((char) 0);
+                btn.setText("Hide");
+            } else {
+                target.setEchoChar('\u2022');
+                btn.setText("Show");
+            }
+        });
+        return btn;
+    }
+
+    private JButton createPillActionButton(String text) {
+        JButton btn = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                boolean hover = getModel().isRollover();
+                g2.setColor(hover ? COLOR_LIME_HOVER : COLOR_LIME_PRIMARY);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+
+                if (hover) {
+                    g2.setColor(new Color(255, 255, 255, 60));
+                    g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 9, 9);
+                }
+
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btn.setForeground(new Color(18, 41, 29));
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        btn.setAlignmentX(0.5f);
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    private JLabel createAlertLabel() {
+        JLabel l = new JLabel(" ");
+        l.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        l.setOpaque(true);
+        l.setBackground(COLOR_CARD_SURFACE);
+        l.setForeground(COLOR_TEXT_WHITE);
+        l.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        l.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        l.setVisible(false);
+        return l;
+    }
+
+    private void showAlert(JLabel label, String text, boolean isError) {
+        label.setText(text);
+        label.setBackground(isError ? COLOR_ALERT_ERR_BG : COLOR_ALERT_SUCC_BG);
+        label.setForeground(isError ? COLOR_ALERT_ERR_TEXT : COLOR_ALERT_SUCC_TEXT);
+        label.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(isError ? COLOR_ALERT_ERR_BORDER : COLOR_ALERT_SUCC_BORDER, 1),
+                BorderFactory.createEmptyBorder(5, 12, 5, 12)
+        ));
+        label.setVisible(true);
+        label.revalidate();
+    }
+
+    private void hideAlert(JLabel label) {
+        label.setVisible(false);
     }
 
     private void executeLogin() {
         String username = txtLoginUsername.getText().trim();
-        String password = new String(txtLoginPassword.getPassword()).trim();
+        String password = new String(txtLoginPassword.getPassword());
 
-        if (username.isEmpty() || username.equals("Username or Email")) {
-            showErrorBanner(lblLoginAlert, "Please enter your username or account email.");
-            txtLoginUsername.requestFocusInWindow();
-            return;
-        }
-        if (password.isEmpty()) {
-            showErrorBanner(lblLoginAlert, "Please enter your account password.");
-            txtLoginPassword.requestFocusInWindow();
+        if (username.isEmpty() || username.equals("Username or Email") || password.isEmpty()) {
+            showAlert(lblLoginAlert, "Please provide both username and password.", true);
             return;
         }
 
-        performLogin(username, password);
-    }
-
-    public void performLogin(String username, String password) {
         btnLoginSubmit.setEnabled(false);
         btnLoginSubmit.setText("AUTHENTICATING...");
-        lblLoginAlert.setVisible(false);
+        hideAlert(lblLoginAlert);
 
         SwingWorker<AuthResponse, Void> worker = new SwingWorker<>() {
             @Override
@@ -458,60 +608,53 @@ public class AuthFrame extends BaseAppFrame {
                 btnLoginSubmit.setEnabled(true);
                 btnLoginSubmit.setText("SIGN IN");
                 try {
-                    AuthResponse response = get();
-                    if (response != null && response.success()) {
-                        showSuccessBanner(lblLoginAlert, "Authentication successful. Entering portal...");
-                        Timer t = new Timer(350, evt -> {
+                    AuthResponse resp = get();
+                    if (resp != null && resp.success()) {
+                        showAlert(lblLoginAlert, "Authentication verified. Opening workspace...", false);
+                        Timer delay = new Timer(500, ev -> {
                             dispose();
                             if (onLoginSuccess != null) {
-                                onLoginSuccess.accept(response);
+                                onLoginSuccess.accept(resp);
                             }
                         });
-                        t.setRepeats(false);
-                        t.start();
+                        delay.setRepeats(false);
+                        delay.start();
                     } else {
-                        String msg = (response != null && response.message() != null)
-                                ? response.message()
-                                : "Invalid credentials. Please verify your account details.";
-                        showErrorBanner(lblLoginAlert, msg);
+                        showAlert(lblLoginAlert, resp != null ? resp.message() : "Login failed.", true);
                     }
                 } catch (Exception ex) {
-                    String msg = ex.getCause() instanceof ApiClientException ace
-                            ? ace.getMessage()
-                            : "Connection failure: Unable to reach SafePay auth service.";
-                    showErrorBanner(lblLoginAlert, msg);
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    showAlert(lblLoginAlert, "Authentication failed: " + cause.getMessage(), true);
                 }
             }
         };
         worker.execute();
     }
 
-    private void executeRegister() {
+    private void executeRegistration() {
         String username = txtRegUsername.getText().trim();
         String email = txtRegEmail.getText().trim();
-        String password = new String(txtRegPassword.getPassword()).trim();
-        String confirm = new String(txtRegConfirmPassword.getPassword()).trim();
+        String password = new String(txtRegPassword.getPassword());
+        String confirm = new String(txtRegConfirmPassword.getPassword());
 
-        if (username.isEmpty() || username.equals("Choose a username")) {
-            showErrorBanner(lblRegAlert, "Please enter a valid username.");
+        if (username.isEmpty() || username.equals("Choose a username") || email.isEmpty() || email.equals("your.email@example.com") || password.isEmpty()) {
+            showAlert(lblRegAlert, "All registration fields are required.", true);
             return;
         }
-        if (email.isEmpty() || !email.contains("@")) {
-            showErrorBanner(lblRegAlert, "Please enter a valid email address.");
-            return;
-        }
-        if (password.length() < 6) {
-            showErrorBanner(lblRegAlert, "Password must be at least 6 characters.");
-            return;
-        }
+
         if (!password.equals(confirm)) {
-            showErrorBanner(lblRegAlert, "Passwords do not match.");
+            showAlert(lblRegAlert, "Passwords do not match.", true);
+            return;
+        }
+
+        if (password.length() < 6) {
+            showAlert(lblRegAlert, "Password must be at least 6 characters.", true);
             return;
         }
 
         btnRegSubmit.setEnabled(false);
-        btnRegSubmit.setText("CREATING ACCOUNT...");
-        lblRegAlert.setVisible(false);
+        btnRegSubmit.setText("PROVISIONING ACCOUNT...");
+        hideAlert(lblRegAlert);
 
         SwingWorker<AuthResponse, Void> worker = new SwingWorker<>() {
             @Override
@@ -526,323 +669,103 @@ public class AuthFrame extends BaseAppFrame {
                 try {
                     AuthResponse resp = get();
                     if (resp != null && resp.success()) {
-                        showSuccessBanner(lblRegAlert, "Account created! Redirecting to login...");
-                        Timer t = new Timer(600, evt -> {
+                        showAlert(lblRegAlert, "Account provisioned successfully! Switching to sign in...", false);
+                        Timer t = new Timer(1000, ev -> {
+                            cardLayout.show(cardsPanel, CARD_LOGIN);
                             txtLoginUsername.setText(username);
                             txtLoginPassword.setText(password);
-                            showLoginCard();
                         });
                         t.setRepeats(false);
                         t.start();
                     } else {
-                        String msg = resp != null ? resp.message() : "Registration failed.";
-                        showErrorBanner(lblRegAlert, msg);
+                        showAlert(lblRegAlert, resp != null ? resp.message() : "Registration failed.", true);
                     }
                 } catch (Exception ex) {
-                    String msg = ex.getCause() instanceof ApiClientException ace
-                            ? ace.getMessage()
-                            : "Registration failed: Could not reach backend server.";
-                    showErrorBanner(lblRegAlert, msg);
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    showAlert(lblRegAlert, "Registration failed: " + cause.getMessage(), true);
                 }
             }
         };
         worker.execute();
     }
 
-    private void showErrorBanner(JLabel label, String message) {
-        label.setText("⚠ " + message);
-        label.setBackground(COLOR_ALERT_ERR_BG);
-        label.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(COLOR_ALERT_ERR_BORDER, 1),
-                BorderFactory.createEmptyBorder(6, 12, 6, 12)
-        ));
-        label.setForeground(COLOR_ALERT_ERR_TEXT);
-        label.setVisible(true);
-    }
-
-    private void showSuccessBanner(JLabel label, String message) {
-        label.setText("✔ " + message);
-        label.setBackground(COLOR_ALERT_SUCC_BG);
-        label.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(COLOR_ALERT_SUCC_BORDER, 1),
-                BorderFactory.createEmptyBorder(6, 12, 6, 12)
-        ));
-        label.setForeground(COLOR_ALERT_SUCC_TEXT);
-        label.setVisible(true);
-    }
-
-    // Component Factory Helpers
-    private JTextField createStyledTextField(String placeholder) {
-        JTextField tf = new JTextField(placeholder) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(COLOR_SURFACE_DARK);
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.setColor(hasFocus() ? COLOR_LIME_PRIMARY : COLOR_CARD_BORDER);
-                g2.setStroke(new BasicStroke(hasFocus() ? 1.5f : 1.0f));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        tf.setOpaque(false);
-        tf.setForeground(COLOR_TEXT_MUTED);
-        tf.setCaretColor(COLOR_LIME_PRIMARY);
-        tf.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tf.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
-        tf.setMaximumSize(new Dimension(400, 42));
-        tf.setAlignmentX(0.0f);
-
-        tf.addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) {
-                if (tf.getText().equals(placeholder)) {
-                    tf.setText("");
-                    tf.setForeground(COLOR_TEXT_WHITE);
-                }
-                tf.repaint();
-            }
-
-            @Override
-            public void focusLost(FocusEvent e) {
-                if (tf.getText().isBlank()) {
-                    tf.setText(placeholder);
-                    tf.setForeground(COLOR_TEXT_MUTED);
-                }
-                tf.repaint();
-            }
-        });
-        return tf;
-    }
-
-    private JPasswordField createStyledPasswordField() {
-        JPasswordField pf = new JPasswordField() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(COLOR_SURFACE_DARK);
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.setColor(hasFocus() ? COLOR_LIME_PRIMARY : COLOR_CARD_BORDER);
-                g2.setStroke(new BasicStroke(hasFocus() ? 1.5f : 1.0f));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        pf.setOpaque(false);
-        pf.setForeground(COLOR_TEXT_WHITE);
-        pf.setCaretColor(COLOR_LIME_PRIMARY);
-        pf.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        pf.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
-        return pf;
-    }
-
-    private JButton createEyeToggleButton() {
-        JButton btn = new JButton("👁") {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(COLOR_SURFACE_DARK);
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.setColor(COLOR_CARD_BORDER);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        btn.setPreferredSize(new Dimension(44, 42));
-        btn.setOpaque(false);
-        btn.setContentAreaFilled(false);
-        btn.setBorderPainted(false);
-        btn.setFocusPainted(false);
-        btn.setForeground(COLOR_TEXT_MUTED);
-        btn.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 15));
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-
-        btn.addActionListener(e -> {
-            char echoChar = txtLoginPassword.getEchoChar();
-            if (echoChar == 0) {
-                txtLoginPassword.setEchoChar('•');
-                txtRegPassword.setEchoChar('•');
-                txtRegConfirmPassword.setEchoChar('•');
-                btn.setForeground(COLOR_TEXT_MUTED);
-            } else {
-                txtLoginPassword.setEchoChar((char) 0);
-                txtRegPassword.setEchoChar((char) 0);
-                txtRegConfirmPassword.setEchoChar((char) 0);
-                btn.setForeground(COLOR_LIME_PRIMARY);
-            }
-        });
-        return btn;
-    }
-
-    private JButton createPillActionButton(String text) {
-        JButton btn = new JButton(text) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                int w = getWidth();
-                int h = getHeight();
-
-                g2.setColor(getModel().isRollover() ? COLOR_LIME_HOVER : COLOR_LIME_PRIMARY);
-                g2.fillRoundRect(0, 0, w - 1, h - 1, h, h);
-
-                if (getModel().isRollover()) {
-                    g2.setColor(new Color(255, 255, 255, 60));
-                    g2.drawRoundRect(1, 1, w - 3, h - 3, h - 2, h - 2);
-                }
-
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        btn.setMaximumSize(new Dimension(400, 44));
-        btn.setPreferredSize(new Dimension(400, 44));
-        btn.setAlignmentX(0.0f);
-        btn.setOpaque(false);
-        btn.setContentAreaFilled(false);
-        btn.setBorderPainted(false);
-        btn.setFocusPainted(false);
-        btn.setForeground(Color.BLACK);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        return btn;
-    }
-
-    private JButton createPillSmall(String text) {
-        JButton btn = new JButton(text) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(getModel().isRollover() ? new Color(36, 36, 36) : COLOR_SURFACE_DARK);
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.setColor(getModel().isRollover() ? COLOR_LIME_PRIMARY : COLOR_CARD_BORDER);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        btn.setOpaque(false);
-        btn.setContentAreaFilled(false);
-        btn.setBorderPainted(false);
-        btn.setFocusPainted(false);
-        btn.setForeground(COLOR_TEXT_WHITE);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        return btn;
-    }
-
-    private JButton createTabButton(String text, boolean active) {
-        JButton btn = new JButton(text);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btn.setOpaque(false);
-        btn.setContentAreaFilled(false);
-        btn.setBorderPainted(false);
-        btn.setFocusPainted(false);
-        btn.setForeground(active ? COLOR_LIME_PRIMARY : COLOR_TEXT_MUTED);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        return btn;
-    }
-
-    private JLabel createAlertLabel() {
-        JLabel lbl = new JLabel();
-        lbl.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        lbl.setOpaque(true);
-        lbl.setMaximumSize(new Dimension(400, 34));
-        lbl.setAlignmentX(0.0f);
-        lbl.setVisible(false);
-        return lbl;
-    }
-
     /**
-     * BrandPane: Hosts the 3D Titanium Banking Card stage with real-time tilt and animations.
+     * BrandPane: Left stage introducing the SafePay account experience.
      */
     public static class BrandPane extends JPanel {
-        private int animTick = 0;
-        private final BankingCard3D card3D = new BankingCard3D(300, 180);
-
         public BrandPane() {
             setLayout(new BorderLayout());
             setOpaque(false);
-            setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
+            setBorder(BorderFactory.createEmptyBorder(28, 36, 28, 36));
 
-            // Top Brand Header
-            JPanel topBox = new JPanel();
-            topBox.setLayout(new BoxLayout(topBox, BoxLayout.Y_AXIS));
-            topBox.setOpaque(false);
+            // Content Panel
+            JPanel content = new JPanel();
+            content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+            content.setOpaque(false);
 
-            JPanel logoRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-            logoRow.setOpaque(false);
+            // Brand Header
+            JLabel lblBrand = new JLabel("SafePay");
+            lblBrand.setFont(new Font("Georgia", Font.BOLD, 23));
+            lblBrand.setForeground(Color.WHITE);
+            lblBrand.setAlignmentX(Component.LEFT_ALIGNMENT);
+            content.add(lblBrand);
 
-            JLabel lblBadge = new JLabel(" SAFEPAY ");
-            lblBadge.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            lblBadge.setOpaque(true);
-            lblBadge.setBackground(COLOR_LIME_PRIMARY);
-            lblBadge.setForeground(Color.BLACK);
-            lblBadge.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
-            logoRow.add(lblBadge);
-
-            JLabel lblSub = new JLabel("DIGITAL BANKING");
-            lblSub.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            JLabel lblSub = new JLabel("Everyday banking, with a clearer view   ");
+            lblSub.setPreferredSize(new Dimension(340, 20));
+            lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 11));
             lblSub.setForeground(COLOR_TEXT_MUTED);
-            logoRow.add(lblSub);
-            topBox.add(logoRow);
+            lblSub.setAlignmentX(Component.LEFT_ALIGNMENT);
+            content.add(lblSub);
 
-            topBox.add(Box.createVerticalStrut(14));
-            JLabel lblHeading = new JLabel("Next-Gen Financial Defense");
-            lblHeading.setFont(new Font("Segoe UI", Font.BOLD, 22));
-            lblHeading.setForeground(COLOR_TEXT_WHITE);
-            topBox.add(lblHeading);
+            content.add(Box.createVerticalStrut(24));
 
-            JLabel lblDesc = new JLabel("Autonomous pre-authorization screening & zero-liability escrow holds.");
-            lblDesc.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-            lblDesc.setForeground(COLOR_TEXT_MUTED);
-            topBox.add(lblDesc);
+            // Custom painted, illustrative account panel
+            TitaniumCardPreview card = new TitaniumCardPreview();
+            card.setPreferredSize(new Dimension(320, 190));
 
-            add(topBox, BorderLayout.NORTH);
+            JPanel cardRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            cardRow.setOpaque(false);
+            cardRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 190));
+            cardRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+            cardRow.add(card);
+            content.add(cardRow);
 
-            // Center 3D Interactive Card
-            JPanel cardHolder = new JPanel(new GridBagLayout());
-            cardHolder.setOpaque(false);
-            cardHolder.add(card3D);
-            add(cardHolder, BorderLayout.CENTER);
+            content.add(Box.createVerticalStrut(24));
 
-            // Bottom Trust Badges
-            JPanel bottomBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
-            bottomBox.setOpaque(false);
+            // Supported account tasks
+            content.add(createSecurityItem("Account overview", "Review your balance and account details"));
+            content.add(Box.createVerticalStrut(8));
+            content.add(createSecurityItem("Transfers & payments", "Send a transfer from your account"));
+            content.add(Box.createVerticalStrut(8));
+            content.add(createSecurityItem("Transaction history", "Review recent activity and status"));
 
-            JLabel lblShield = new JLabel("● 256-Bit TLS 1.3");
-            lblShield.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            lblShield.setForeground(new Color(16, 185, 129));
-            bottomBox.add(lblShield);
-
-            JLabel lblMl = new JLabel("● Pre-Auth Interception");
-            lblMl.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            lblMl.setForeground(COLOR_LIME_PRIMARY);
-            bottomBox.add(lblMl);
-
-            JLabel lblPci = new JLabel("● Zero-Liability Guarantee");
-            lblPci.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            lblPci.setForeground(COLOR_TEXT_MUTED);
-            bottomBox.add(lblPci);
-
-            add(bottomBox, BorderLayout.SOUTH);
+            add(content, BorderLayout.CENTER);
         }
 
-        public int getAnimTick() {
-            return animTick;
-        }
+        private JPanel createSecurityItem(String title, String desc) {
+            JPanel p = new JPanel();
+            p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+            p.setOpaque(false);
+            p.setAlignmentX(Component.LEFT_ALIGNMENT);
+            p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
 
-        public void tickAnimation() {
-            animTick++;
-            repaint();
+            JLabel lblT = new JLabel("\u2022  " + title);
+            lblT.setPreferredSize(new Dimension(320, 18));
+            lblT.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            lblT.setForeground(Color.WHITE);
+            lblT.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            JLabel lblD = new JLabel("<html><div style='width:290px'>" + desc + "</div></html>");
+            lblD.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 0));
+            lblD.setPreferredSize(new Dimension(320, 30));
+            lblD.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            lblD.setForeground(COLOR_TEXT_MUTED);
+            lblD.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            p.add(lblT);
+            p.add(Box.createVerticalStrut(2));
+            p.add(lblD);
+            return p;
         }
 
         @Override
@@ -854,24 +777,87 @@ public class AuthFrame extends BaseAppFrame {
             int w = getWidth();
             int h = getHeight();
 
-            // Dark Obsidian gradient background
-            GradientPaint gp = new GradientPaint(
-                    0, 0, new Color(14, 14, 14),
-                    w, h, new Color(8, 8, 8)
-            );
-            g2.setPaint(gp);
+            // Keep the sign-in story within SafePay's forest palette.
+            g2.setPaint(new GradientPaint(0, 0, COLOR_CARD_SURFACE, w, h, COLOR_OBSIDIAN_BG));
             g2.fillRoundRect(0, 0, w, h, 20, 20);
-
-            // Ambient subtle radial lime glow behind 3D card
-            g2.setColor(new Color(216, 255, 0, 12));
-            g2.fillOval(w / 2 - 160, h / 2 - 100, 320, 200);
 
             g2.dispose();
         }
     }
 
     /**
-     * Ambient particle canvas: Drifts subtle neon lime and white stars across dark obsidian space.
+     * TitaniumCardPreview: Renders a sleek titanium card with chip, contactless waves, and embossed typography.
+     */
+    private static class TitaniumCardPreview extends JPanel {
+        TitaniumCardPreview() {
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+            int w = getWidth() - 4;
+            int h = getHeight() - 4;
+
+            // Card Body (Brushed Titanium Gradient)
+            GradientPaint gp = new GradientPaint(
+                    0, 0, new Color(47, 68, 51),
+                    w, h, new Color(18, 41, 29)
+            );
+            g2.setPaint(gp);
+            g2.fillRoundRect(2, 2, w, h, 14, 14);
+
+            // Card Hairline Border
+            g2.setColor(new Color(183, 161, 232, 125));
+            g2.setStroke(new BasicStroke(1.2f));
+            g2.drawRoundRect(2, 2, w, h, 14, 14);
+
+            // Metallic Specular Accent Arc
+            g2.setColor(new Color(183, 161, 232, 28));
+            g2.drawArc(-30, -50, w + 60, h + 80, 200, 140);
+
+            // Chip
+            g2.setColor(new Color(212, 175, 55));
+            g2.fillRoundRect(24, 38, 36, 26, 4, 4);
+            g2.setColor(new Color(160, 130, 35));
+            g2.drawRoundRect(24, 38, 36, 26, 4, 4);
+            g2.drawLine(42, 38, 42, 64);
+            g2.drawLine(24, 51, 60, 51);
+
+            // Contactless Wave
+            g2.setColor(new Color(169, 170, 157));
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.drawArc(68, 44, 10, 14, -50, 100);
+            g2.drawArc(73, 41, 14, 20, -50, 100);
+
+            // Brand Label
+            g2.setColor(Color.WHITE);
+            g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
+            g2.drawString("SafePay", w - 75, 34);
+
+            g2.setColor(new Color(226, 184, 116));
+            g2.setFont(new Font("Segoe UI", Font.BOLD, 9));
+            g2.drawString("YOUR ACCOUNT", w - 94, 46);
+
+            g2.setColor(new Color(245, 240, 230));
+            g2.setFont(new Font("Georgia", Font.PLAIN, 21));
+            g2.drawString("Your money,", 24, 116);
+            g2.drawString("in clear view.", 24, 144);
+
+            g2.setColor(new Color(169, 170, 157));
+            g2.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+            g2.drawString("ACCOUNT  /  TRANSFERS  /  ACTIVITY", 24, 170);
+
+            g2.dispose();
+        }
+    }
+
+    /**
+     * Ambient particle canvas: Drifts subtle stars across dark obsidian space.
      */
     private static class ParticleCanvas extends JPanel {
         private final List<Star> stars = new ArrayList<>();
@@ -882,13 +868,12 @@ public class AuthFrame extends BaseAppFrame {
             setBackground(COLOR_OBSIDIAN_BG);
 
             Random r = new Random();
-            for (int i = 0; i < 45; i++) {
+            for (int i = 0; i < 40; i++) {
                 stars.add(new Star(
                         r.nextDouble() * 1200,
                         r.nextDouble() * 800,
                         r.nextDouble() * 1.5 + 0.8,
-                        r.nextDouble() * 0.4 + 0.1,
-                        r.nextBoolean()
+                        r.nextDouble() * 0.4 + 0.1
                 ));
             }
 
@@ -897,57 +882,47 @@ public class AuthFrame extends BaseAppFrame {
                     s.y -= s.speed;
                     if (s.y < 0) {
                         s.y = getHeight() > 0 ? getHeight() : 800;
-                        s.x = Math.random() * (getWidth() > 0 ? getWidth() : 1200);
                     }
                 }
                 repaint();
             });
-            timer.start();
         }
 
-        void stop() {
-            if (timer != null && timer.isRunning()) {
-                timer.stop();
-            }
+        @Override
+        public void addNotify() {
+            super.addNotify();
+            if (timer != null && !timer.isRunning()) timer.start();
+        }
+
+        public void stop() {
+            if (timer != null) timer.stop();
+        }
+
+        @Override
+        public void removeNotify() {
+            stop();
+            super.removeNotify();
         }
 
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            int w = getWidth();
-            int h = getHeight();
-
-            g2.setColor(COLOR_OBSIDIAN_BG);
-            g2.fillRect(0, 0, w, h);
-
-            GradientPaint glow = new GradientPaint(
-                    w / 2.0f, h / 2.0f, new Color(216, 255, 0, 15),
-                    w / 2.0f, 0, new Color(8, 8, 8, 0)
-            );
-            g2.setPaint(glow);
-            g2.fillRect(0, 0, w, h);
-
+            g2.setColor(new Color(255, 255, 255, 40));
             for (Star s : stars) {
-                g2.setColor(s.isLime ? new Color(216, 255, 0, 90) : new Color(255, 255, 255, 60));
-                int sz = (int) s.size;
-                g2.fillOval((int) s.x, (int) s.y, sz, sz);
+                int r = (int) s.radius;
+                g2.fillOval((int) s.x, (int) s.y, r, r);
             }
-
             g2.dispose();
         }
 
         private static class Star {
-            double x, y, size, speed;
-            boolean isLime;
-            Star(double x, double y, double size, double speed, boolean isLime) {
+            double x, y, radius, speed;
+            Star(double x, double y, double radius, double speed) {
                 this.x = x;
                 this.y = y;
-                this.size = size;
+                this.radius = radius;
                 this.speed = speed;
-                this.isLime = isLime;
             }
         }
     }

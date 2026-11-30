@@ -1,11 +1,18 @@
-﻿'use client';
+'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Navbar } from '@/components/layout/Navbar';
-import { Lock, User, Eye, EyeOff, ArrowRight, AlertCircle, ShieldCheck, Sparkles } from 'lucide-react';
+import { Footer } from '@/components/layout/Footer';
+import { ArrowRight, Eye, EyeOff, Landmark, LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
+
+const SafeHouse3D = dynamic(
+  () => import('@/components/3d/SafeHouse3D').then((module) => module.SafeHouse3D),
+  { ssr: false, loading: () => null },
+);
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -16,179 +23,98 @@ export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
 
-  const handleFillDemo = (userVal: string, passVal: string) => {
-    setUsername(userVal);
-    setPassword(passVal);
-    setError(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setError(null);
     if (!username.trim() || !password) {
-      setError('Please provide both username and password.');
+      setError('Enter your username and password to continue.');
       return;
     }
 
     setLoading(true);
     try {
-      const res = await login({ username: username.trim(), password });
-      if (res.success) {
-        if (res.role?.toUpperCase().includes('ADMIN')) {
-          router.push('/admin');
-        } else {
-          router.push('/dashboard');
-        }
+      const result = await login({ username: username.trim(), password });
+      if (result.success) {
+        router.push(result.role?.toUpperCase().includes('ADMIN') ? '/admin' : '/dashboard');
       } else {
-        setError(res.message || 'Authentication failed. Please verify credentials.');
+        setError(result.message || 'We could not sign you in. Check your details and try again.');
       }
-    } catch (err: any) {
-      setError(err.message || 'Login failed. Please verify your credentials or server status.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Sign in is unavailable right now. Try again shortly.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#080808] text-white flex flex-col justify-between selection:bg-lime selection:text-black">
+    <div className="min-h-screen bg-[#12291D] text-[#F5F0E6] selection:bg-[#8B5CF6] selection:text-white">
       <Navbar />
+      <main className="relative mx-auto grid min-h-[calc(100svh-4rem)] w-full max-w-[1440px] grid-cols-1 pt-16 lg:grid-cols-[1.04fr_0.96fr]">
+        <section className="relative hidden min-h-[720px] overflow-hidden border-r border-[#E8DCC4]/10 bg-[#1F3D2B] px-12 py-16 lg:flex lg:flex-col lg:justify-between xl:px-20">
+          <div className="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true"><SafeHouse3D presentation="authentication" className="h-full w-full" /></div>
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(31,61,43,0.96),rgba(31,61,43,0.7)_68%,rgba(31,61,43,0.28)),linear-gradient(0deg,rgba(18,41,29,0.72),transparent_42%)]" aria-hidden="true" />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-24 sm:px-6 lg:px-8 relative overflow-hidden">
-        {/* Subtle ambient lighting */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[400px] bg-lime/[0.04] rounded-full blur-[130px] pointer-events-none" />
+          <div className="relative z-10">
+            <div className="mb-10 inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#E8DCC4]/25 bg-[#12291D]/35 text-[#E8DCC4]"><Landmark size={21} strokeWidth={1.6} /></div>
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#D8C8A8]">A quieter way to bank</p>
+            <h1 className="max-w-xl font-display text-5xl font-semibold leading-[1.04] tracking-[-0.045em] text-[#F5F0E6] xl:text-6xl">Clarity and care,<br /><span className="text-[#E8DCC4]">at every step.</span></h1>
+            <p className="mt-6 max-w-md text-base leading-7 text-[#D8C8A8]">Sign in to review your account, make a transfer, or see recent activity.</p>
+          </div>
 
-        <div className="w-full max-w-md relative z-10">
-          {/* Card Container */}
-          <div className="rounded-2xl bg-[#121316] border border-white/10 p-8 shadow-2xl">
-            {/* Header */}
-            <div className="text-center mb-6">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-lime/10 border border-lime/20 text-lime mb-4 shadow-[0_0_15px_rgba(216,255,0,0.2)]">
-                <Lock className="w-6 h-6" />
-              </div>
-              <h1 className="font-display text-3xl font-bold tracking-tight text-white uppercase">
-                SAFEPAY ACCESS
-              </h1>
-              <p className="font-mono text-xs text-neutral-400 mt-1 uppercase tracking-wider">
-                SECURE AUTHENTICATION GATEWAY
-              </p>
+          <div className="relative z-10 max-w-md border-l border-[#8B5CF6] pl-5">
+            <ShieldCheck className="mb-3 text-[#E8DCC4]" size={20} strokeWidth={1.6} />
+            <p className="text-sm leading-6 text-[#F5F0E6]">Your account access is protected by the existing SafePay sign-in and session controls.</p>
+          </div>
+          <span className="pointer-events-none absolute bottom-6 right-8 font-display text-[180px] font-semibold leading-none text-[#E8DCC4]/[0.035]">S</span>
+        </section>
+
+        <section className="flex items-center justify-center px-5 py-14 sm:px-10 lg:px-14 xl:px-20">
+          <div className="w-full max-w-[430px]">
+            <div className="mb-9 lg:hidden">
+              <div className="mb-7 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E8DCC4]/20 bg-[#1F3D2B] text-[#E8DCC4]"><Landmark size={20} strokeWidth={1.6} /></div>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#D8C8A8]">SafePay account access</p>
+              <h1 className="font-display text-4xl font-semibold leading-tight tracking-[-0.04em]">Welcome back.</h1>
+            </div>
+            <div className="mb-8 hidden lg:block">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#D8C8A8]">Your account</p>
+              <h2 className="font-display text-3xl font-semibold tracking-[-0.035em]">Sign in to SafePay</h2>
+              <p className="mt-2 text-sm leading-6 text-[#A9AA9D]">Use the username and password associated with your account.</p>
             </div>
 
-            {/* Quick Demo Credentials (One-Click Sign In) */}
-            <div className="mb-6 p-3 rounded-xl bg-white/[0.03] border border-white/10 font-mono text-xs">
-              <div className="flex items-center gap-1.5 text-neutral-400 mb-2 text-[11px] uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-lime" />
-                <span>Quick Demo Accounts:</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleFillDemo('user', 'user123')}
-                  className="px-2.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-neutral-200 text-left hover:border-lime/40 transition-colors flex flex-col"
-                >
-                  <span className="font-semibold text-white">Demo Customer</span>
-                  <span className="text-[10px] text-neutral-500">user / user123</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleFillDemo('admin', 'admin123')}
-                  className="px-2.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-neutral-200 text-left hover:border-lime/40 transition-colors flex flex-col"
-                >
-                  <span className="font-semibold text-lime">Administrator</span>
-                  <span className="text-[10px] text-neutral-500">admin / admin123</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Error Banner */}
-            {error && (
-              <div className="mb-6 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
               <div>
-                <label className="block font-mono text-xs uppercase tracking-wider text-neutral-400 mb-1.5">
-                  Username
-                </label>
+                <label htmlFor="username" className="mb-2 block text-sm font-medium text-[#F5F0E6]">Username</label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-500">
-                    <User className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    required
-                    placeholder="e.g. user"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/60 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-lime focus:ring-1 focus:ring-lime transition-all"
-                  />
+                  <UserRound aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#A9AA9D]" size={18} strokeWidth={1.7} />
+                  <input id="username" name="username" type="text" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required aria-invalid={Boolean(error && !username.trim())} className="h-12 w-full rounded-xl border border-[#E8DCC4]/15 bg-[#0D2117] pl-11 pr-4 text-sm text-[#F5F0E6] outline-none transition placeholder:text-[#A9AA9D] hover:border-[#E8DCC4]/30 focus:border-[#B7A1E8] focus:ring-2 focus:ring-[#8B5CF6]/25" placeholder="Your username" />
                 </div>
               </div>
 
               <div>
-                <label className="block font-mono text-xs uppercase tracking-wider text-neutral-400 mb-1.5">
-                  Password
-                </label>
+                <label htmlFor="password" className="mb-2 block text-sm font-medium text-[#F5F0E6]">Password</label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-500">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    placeholder="••••••••"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-black/60 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-lime focus:ring-1 focus:ring-lime transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-500 hover:text-white"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <LockKeyhole aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#A9AA9D]" size={18} strokeWidth={1.7} />
+                  <input id="password" name="password" type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required aria-invalid={Boolean(error && !password)} className="h-12 w-full rounded-xl border border-[#E8DCC4]/15 bg-[#0D2117] pl-11 pr-12 text-sm text-[#F5F0E6] outline-none transition placeholder:text-[#A9AA9D] hover:border-[#E8DCC4]/30 focus:border-[#B7A1E8] focus:ring-2 focus:ring-[#8B5CF6]/25" placeholder="Enter your password" />
+                  <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#A9AA9D] transition hover:bg-white/5 hover:text-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4]">
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-2 py-3 rounded-xl bg-lime hover:bg-lime-hover disabled:opacity-50 text-black font-semibold text-xs tracking-wider uppercase transition-all shadow-[0_0_20px_rgba(216,255,0,0.3)] hover:shadow-[0_0_30px_rgba(216,255,0,0.5)] flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <span className="font-mono">AUTHENTICATING...</span>
-                ) : (
-                  <>
-                    <span>SIGN IN SECURELY</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
+              {error && <div role="alert" aria-live="polite" className="rounded-xl border border-[#FCA5A5]/25 bg-[#451B1D]/45 px-4 py-3 text-sm leading-5 text-[#FECACA]">{error}</div>}
+
+              <button type="submit" disabled={loading} className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#E8DCC4] px-5 text-sm font-semibold text-[#12291D] transition hover:bg-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#12291D] disabled:cursor-wait disabled:opacity-65">
+                {loading ? 'Signing in…' : 'Sign in'}
+                {!loading && <ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />}
               </button>
             </form>
 
-            {/* Bottom link */}
-            <div className="mt-8 pt-6 border-t border-white/10 text-center font-mono text-xs text-neutral-400">
-              New to SafePay?{' '}
-              <Link href="/register" className="text-lime hover:underline font-semibold">
-                Open an Account
-              </Link>
-            </div>
+            <p className="mt-7 text-center text-sm text-[#A9AA9D]">New to SafePay? <Link href="/register" className="font-semibold text-[#E8DCC4] underline decoration-[#8B5CF6]/70 underline-offset-4 transition hover:text-[#F5F0E6]">Open an account</Link></p>
+            <div className="mt-10 border-t border-[#E8DCC4]/10 pt-5 text-center text-xs leading-5 text-[#A9AA9D]">If you need help accessing your account, contact SafePay support.</div>
           </div>
-
-          {/* Quick Info Box */}
-          <div className="mt-6 p-4 rounded-xl bg-black/40 border border-white/5 text-center font-mono text-[11px] text-neutral-500">
-            <span className="text-lime">EMV & CSRF SECURED</span> · Session cookies strictly partitioned
-          </div>
-        </div>
+        </section>
       </main>
-
-      <footer className="py-6 border-t border-white/[0.06] text-center font-mono text-xs text-neutral-600">
-        SafePay Financial Technologies · Port 8081 Core API Gateway
-      </footer>
+      <Footer />
     </div>
   );
 }

@@ -11,6 +11,11 @@ public class FeatureVector {
     private double averageTransactionAmount;
     private double amountDifferenceFromAverage;
 
+    // Pre-transaction enriched features (zero target leakage)
+    private double drainRatio;
+    private double balanceDiff;
+    private int isCompleteDrain;
+
     public FeatureVector() {
     }
 
@@ -76,5 +81,29 @@ public class FeatureVector {
 
     public void setAmountDifferenceFromAverage(double amountDifferenceFromAverage) {
         this.amountDifferenceFromAverage = amountDifferenceFromAverage;
+    }
+
+    public double getDrainRatio() {
+        return drainRatio;
+    }
+
+    public void setDrainRatio(double drainRatio) {
+        this.drainRatio = drainRatio;
+    }
+
+    public double getBalanceDiff() {
+        return balanceDiff;
+    }
+
+    public void setBalanceDiff(double balanceDiff) {
+        this.balanceDiff = balanceDiff;
+    }
+
+    public int getIsCompleteDrain() {
+        return isCompleteDrain;
+    }
+
+    public void setIsCompleteDrain(int isCompleteDrain) {
+        this.isCompleteDrain = isCompleteDrain;
     }
 }

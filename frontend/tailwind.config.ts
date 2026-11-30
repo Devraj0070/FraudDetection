@@ -10,41 +10,60 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        lime: {
-          DEFAULT: '#D8FF00',
-          hover: '#C2E600',
-          dark: '#9CB800',
-          glow: 'rgba(216, 255, 0, 0.25)',
+        // Foundation Identity
+        forest: {
+          DEFAULT: '#1F3D2B',
+          deep: '#12291D',
+          dark: '#172F22',
+          surface: '#1F3D2B',
+          elevated: '#294A35',
+          border: 'rgba(232, 220, 196, 0.12)',
+          muted: '#587157',
         },
-        dark: {
-          bg: '#080808',
-          surface: '#111111',
-          card: '#161616',
-          border: '#242424',
-          muted: '#888888',
+        sand: {
+          DEFAULT: '#E8DCC4',
+          light: '#F5F0E6',
+          surface: '#F5F0E6',
+          card: '#E8DCC4',
+          border: '#D8C8A8',
+          muted: '#B8A584',
+          dark: '#9E8B67',
         },
-        light: {
-          bg: '#F3F3F3',
-          surface: '#FFFFFF',
-          card: '#FFFFFF',
-          border: '#E2E2E2',
-          muted: '#666666',
+        purple: {
+          DEFAULT: '#8B5CF6',
+          electric: '#8B5CF6',
+          bright: '#A78BFA',
+          deep: '#7C3AED',
+          dark: '#6D28D9',
+          glow: 'rgba(139, 92, 246, 0.25)',
+        },
+        // Semantic Banking Tokens
+        banking: {
+          bg: '#12291D',
+          card: '#172F22',
+          cardBorder: 'rgba(232, 220, 196, 0.12)',
+          text: '#F5F0E6',
+          textMuted: '#D8C8A8',
+          accent: '#8B5CF6',
         },
       },
       fontFamily: {
-        display: ['Oswald', 'Impact', 'sans-serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'IBM Plex Mono', 'monospace'],
+        display: ['var(--font-syne)', 'Syne', 'var(--font-manrope)', 'Manrope', 'sans-serif'],
+        sans: ['var(--font-manrope)', 'Manrope', 'Segoe UI', '-apple-system', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', 'JetBrains Mono', 'monospace'],
+        editorial: ['var(--font-syne)', 'Syne', 'sans-serif'],
       },
-      animation: {
-        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'float': 'float 6s ease-in-out infinite',
+      boxShadow: {
+        'banking-subtle': '0 1px 3px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(232, 220, 196, 0.08)',
+        'banking-card': '0 8px 30px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(232, 220, 196, 0.10)',
+        'banking-elevated': '0 16px 48px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(232, 220, 196, 0.14)',
+        'purple-glow': '0 0 24px -2px rgba(139, 92, 246, 0.35)',
+        'sand-glow': '0 0 24px -2px rgba(232, 220, 196, 0.20)',
       },
-      keyframes: {
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-10px)' },
-        },
+      borderRadius: {
+        banking: '8px',
+        card: '12px',
+        pill: '9999px',
       },
     },
   },

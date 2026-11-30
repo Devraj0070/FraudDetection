@@ -30,6 +30,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 
 import com.frauddetection.frauddetection.client.SafePayApiClient;
@@ -38,11 +39,12 @@ import com.frauddetection.frauddetection.dto.TransactionResponse;
 import com.frauddetection.frauddetection.entity.TransactionType;
 
 /**
- * Pure Java Swing and Java 2D New Transaction screen for SafePay desktop client.
- * Follows the Finora / SafePay purple/lavender design system:
- * - Rounded white cards with subtle borders and drop shadows
- * - Strict client-side validation (positive amount, scale <= 2)
+ * Architectural Java Swing and Java 2D New Transaction screen for SafePay desktop client.
+ * Follows the SafePay dark obsidian luxury fintech design system:
+ * - Elevated obsidian cards with subtle hairline borders
+ * - Precision client-side validation (positive amount, scale <= 2)
  * - Anti-duplicate submission protection
+ * - High-contrast action buttons and responsive chip presets
  * - Comprehensive result receipt displaying APPROVED, DECLINED, or BLOCKED outcomes
  * - Automatic dashboard ledger synchronization on completion
  */
@@ -52,21 +54,21 @@ public class TransactionPanel extends JPanel {
     public static final String VIEW_RESULT = "VIEW_RESULT";
 
     // Design Tokens matching DashboardFrame
-    public static final Color COLOR_PURPLE_PRIMARY = new Color(216, 255, 0); // #D8FF00 Electric Lime
-    public static final Color COLOR_PURPLE_LIGHT = new Color(216, 255, 0, 100);
-    public static final Color COLOR_PURPLE_PILL = new Color(216, 255, 0, 35);
-    public static final Color COLOR_HERO_BG = new Color(22, 22, 22);
-    public static final Color COLOR_CARD_WHITE = new Color(22, 22, 22);
-    public static final Color COLOR_CARD_OUTLINE = new Color(36, 36, 36);
-    public static final Color COLOR_BORDER_SUBTLE = new Color(36, 36, 36);
-    public static final Color COLOR_TEXT_MAIN = Color.WHITE;
-    public static final Color COLOR_TEXT_SUBTLE = new Color(156, 163, 175);
-    public static final Color COLOR_INPUT_BG = new Color(17, 17, 17);
+    public static final Color COLOR_PURPLE_PRIMARY = DashboardFrame.COLOR_PURPLE_PRIMARY;
+    public static final Color COLOR_PURPLE_LIGHT = new Color(255, 255, 255, 60);
+    public static final Color COLOR_PURPLE_PILL = new Color(255, 255, 255, 25);
+    public static final Color COLOR_HERO_BG = new Color(23, 47, 34);           // #111319
+    public static final Color COLOR_CARD_WHITE = new Color(31, 61, 43);        // #161921
+    public static final Color COLOR_CARD_OUTLINE = new Color(61, 82, 64);      // #262A36
+    public static final Color COLOR_BORDER_SUBTLE = new Color(61, 82, 64);     // #262A36
+    public static final Color COLOR_TEXT_MAIN = new Color(245, 240, 230);      // #F8FAFC
+    public static final Color COLOR_TEXT_SUBTLE = new Color(169, 170, 157);    // #9CA3AF
+    public static final Color COLOR_INPUT_BG = new Color(23, 47, 34);          // #111319
 
-    public static final Color COLOR_STATUS_APPROVED = new Color(22, 163, 74); // #16A34A
-    public static final Color COLOR_STATUS_BLOCKED = new Color(220, 38, 38);  // #DC2626
-    public static final Color COLOR_STATUS_DECLINED = new Color(217, 119, 6); // #D97706
-    public static final Color COLOR_STATUS_PENDING = new Color(124, 58, 237);  // #7C3AED (SafePay Purple)
+    public static final Color COLOR_STATUS_APPROVED = new Color(16, 185, 129); // #10B981 Emerald
+    public static final Color COLOR_STATUS_BLOCKED = new Color(244, 63, 94);   // #F43F5E Rose Red
+    public static final Color COLOR_STATUS_DECLINED = new Color(245, 158, 11); // #F59E0B Amber
+    public static final Color COLOR_STATUS_PENDING = new Color(245, 158, 11);  // #F59E0B Amber Escrow
 
     private final SafePayApiClient apiClient;
     private final Runnable onTransactionSuccess;
@@ -147,7 +149,7 @@ public class TransactionPanel extends JPanel {
         JPanel leftColumn = createInteractiveFormCard();
         columnsPanel.add(leftColumn, BorderLayout.CENTER);
 
-        // Right Column: Limits and Security Info
+        // Right Column: Limits and Security Info (Fixed width 340px)
         JPanel rightColumn = createSecurityAndLimitsCard();
         columnsPanel.add(rightColumn, BorderLayout.EAST);
 
@@ -160,6 +162,7 @@ public class TransactionPanel extends JPanel {
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        scrollPane.getVerticalScrollBar().setUI(new BaseAppFrame.DarkScrollBarUI());
         return scrollPane;
     }
 
@@ -173,60 +176,57 @@ public class TransactionPanel extends JPanel {
                 int w = getWidth();
                 int h = getHeight();
 
-                // Soft subtle hero card background with light purple gradient
-                GradientPaint gp = new GradientPaint(
-                        0, 0, new Color(248, 247, 252),
-                        w, h, new Color(243, 232, 255, 120)
-                );
-                g2.setPaint(gp);
-                g2.fillRoundRect(0, 0, w, h, 18, 18);
-
+                // Refined dark card background with hairline border
+                g2.setColor(COLOR_HERO_BG);
+                g2.fillRoundRect(0, 0, w, h, 16, 16);
                 g2.setColor(COLOR_BORDER_SUBTLE);
                 g2.setStroke(new BasicStroke(1.0f));
-                g2.drawRoundRect(0, 0, w - 1, h - 1, 18, 18);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 16, 16);
                 g2.dispose();
             }
         };
         hero.setOpaque(false);
-        hero.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        hero.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        hero.setPreferredSize(new Dimension(0, 84));
+        hero.setMaximumSize(new Dimension(Integer.MAX_VALUE, 84));
 
-        JPanel textCluster = new JPanel();
-        textCluster.setLayout(new BoxLayout(textCluster, BoxLayout.Y_AXIS));
-        textCluster.setOpaque(false);
+        JPanel textGroup = new JPanel();
+        textGroup.setLayout(new BoxLayout(textGroup, BoxLayout.Y_AXIS));
+        textGroup.setOpaque(false);
 
-        JLabel lblTitle = new JLabel("Initiate New Transaction");
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        JLabel lblTitle = new JLabel("Initiate New Transaction ");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 17));
         lblTitle.setForeground(COLOR_TEXT_MAIN);
-        textCluster.add(lblTitle);
-        textCluster.add(Box.createVerticalStrut(4));
+        textGroup.add(lblTitle);
+        textGroup.add(Box.createVerticalStrut(4));
 
-        JLabel lblSub = new JLabel("Fast, secure funds processing protected by real-time Machine Learning and behavioral anomaly filters.");
-        lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblSub.setForeground(COLOR_TEXT_SUBTLE);
-        textCluster.add(lblSub);
+        JLabel lblSubtitle = new JLabel("Real-time behavioral risk scoring via SafePay Random Forest AI Engine.");
+        lblSubtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblSubtitle.setForeground(COLOR_TEXT_SUBTLE);
+        textGroup.add(lblSubtitle);
 
-        hero.add(textCluster, BorderLayout.CENTER);
+        hero.add(textGroup, BorderLayout.CENTER);
 
-        // Security Shield Badge on the right
-        JPanel badge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4)) {
+        // Security badge pill
+        JPanel badge = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4)) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(22, 22, 22));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-                g2.setColor(new Color(196, 181, 253));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
+                g2.setColor(new Color(16, 185, 129, 20));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                g2.setColor(new Color(16, 185, 129, 70));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.dispose();
                 super.paintComponent(g);
             }
         };
         badge.setOpaque(false);
-        badge.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+        badge.setBorder(BorderFactory.createEmptyBorder(4, 12, 4, 12));
 
-        JLabel lblBadgeText = new JLabel("🛡 AI Fraud Protection Active");
-        lblBadgeText.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        lblBadgeText.setForeground(COLOR_PURPLE_PRIMARY);
+        JLabel lblBadgeText = new JLabel("PROTECTION ENGINE ACTIVE");
+        lblBadgeText.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        lblBadgeText.setForeground(COLOR_STATUS_APPROVED);
         badge.add(lblBadgeText);
 
         hero.add(badge, BorderLayout.EAST);
@@ -236,7 +236,7 @@ public class TransactionPanel extends JPanel {
     private JPanel createInteractiveFormCard() {
         JPanel card = DashboardFrame.createStyledCardPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(BorderFactory.createEmptyBorder(18, 22, 22, 22));
+        card.setBorder(BorderFactory.createEmptyBorder(20, 24, 24, 24));
 
         JLabel lblSec1 = new JLabel("Transaction Details");
         lblSec1.setFont(new Font("Segoe UI", Font.BOLD, 15));
@@ -252,11 +252,11 @@ public class TransactionPanel extends JPanel {
         card.add(Box.createVerticalStrut(6));
 
         TransactionTypeItem[] typeItems = {
-                new TransactionTypeItem(TransactionType.PAYMENT, "Payment", "Merchant & Peer-to-Peer payment", "Max ₹100,000"),
-                new TransactionTypeItem(TransactionType.TRANSFER, "Transfer", "Account-to-Account funds transfer", "Max ₹200,000"),
-                new TransactionTypeItem(TransactionType.CASH_OUT, "Cash Out", "ATM & Cash withdrawal", "Max ₹50,000"),
-                new TransactionTypeItem(TransactionType.DEBIT, "Debit", "Direct debit card payment", "Max ₹100,000"),
-                new TransactionTypeItem(TransactionType.CASH_IN, "Cash In", "Cash deposit & balance top-up", "Max ₹50,000")
+                new TransactionTypeItem(TransactionType.PAYMENT, "Payment", "Merchant & Peer-to-Peer payment", "Max \u20B9100,000"),
+                new TransactionTypeItem(TransactionType.TRANSFER, "Transfer", "Account-to-Account funds transfer", "Max \u20B9200,000"),
+                new TransactionTypeItem(TransactionType.CASH_OUT, "Cash Out", "ATM & Cash withdrawal", "Max \u20B950,000"),
+                new TransactionTypeItem(TransactionType.DEBIT, "Debit", "Direct debit card payment", "Max \u20B9100,000"),
+                new TransactionTypeItem(TransactionType.CASH_IN, "Cash In", "Cash deposit & balance top-up", "Max \u20B950,000")
         };
 
         cmbType = new JComboBox<>(typeItems);
@@ -264,6 +264,7 @@ public class TransactionPanel extends JPanel {
         cmbType.setMaximumSize(new Dimension(Short.MAX_VALUE, 40));
         cmbType.setPreferredSize(new Dimension(420, 40));
         cmbType.setBackground(COLOR_INPUT_BG);
+        cmbType.setForeground(COLOR_TEXT_MAIN);
         cmbType.setRenderer(new TransactionTypeCellRenderer());
         cmbType.addActionListener(e -> {
             updateLimitNotice();
@@ -279,6 +280,7 @@ public class TransactionPanel extends JPanel {
         updateLimitNotice();
         card.add(lblLimitNotice);
         card.add(Box.createVerticalStrut(14));
+
         // 2. Recipient Account Number Field (for Transfers)
         receiverAccountContainer = new JPanel();
         receiverAccountContainer.setLayout(new BoxLayout(receiverAccountContainer, BoxLayout.Y_AXIS));
@@ -297,21 +299,22 @@ public class TransactionPanel extends JPanel {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(COLOR_INPUT_BG);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
-                g2.setColor(txtReceiverAccount != null && txtReceiverAccount.hasFocus() ? COLOR_PURPLE_PRIMARY : COLOR_BORDER_SUBTLE);
-                g2.setStroke(new BasicStroke(txtReceiverAccount != null && txtReceiverAccount.hasFocus() ? 1.6f : 1.0f));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                g2.setColor(txtReceiverAccount != null && txtReceiverAccount.hasFocus() ? COLOR_TEXT_MAIN : COLOR_BORDER_SUBTLE);
+                g2.setStroke(new BasicStroke(txtReceiverAccount != null && txtReceiverAccount.hasFocus() ? 1.5f : 1.0f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.dispose();
             }
         };
         receiverInputContainer.setOpaque(false);
-        receiverInputContainer.setMaximumSize(new Dimension(Short.MAX_VALUE, 46));
-        receiverInputContainer.setPreferredSize(new Dimension(420, 46));
+        receiverInputContainer.setMaximumSize(new Dimension(Short.MAX_VALUE, 44));
+        receiverInputContainer.setPreferredSize(new Dimension(420, 44));
         receiverInputContainer.setBorder(BorderFactory.createEmptyBorder(4, 14, 4, 14));
 
         txtReceiverAccount = new JTextField();
         txtReceiverAccount.setFont(new Font("Segoe UI", Font.BOLD, 14));
         txtReceiverAccount.setForeground(COLOR_TEXT_MAIN);
+        txtReceiverAccount.setCaretColor(COLOR_TEXT_MAIN);
         txtReceiverAccount.setOpaque(false);
         txtReceiverAccount.setBorder(null);
         txtReceiverAccount.addFocusListener(new FocusAdapter() {
@@ -328,11 +331,11 @@ public class TransactionPanel extends JPanel {
         receiverAccountContainer.add(receiverInputContainer);
         receiverAccountContainer.add(Box.createVerticalStrut(14));
 
-        updateReceiverFieldVisibility();
         card.add(receiverAccountContainer);
+        updateReceiverFieldVisibility();
 
-        // 2. Amount Input Field
-        JLabel lblAmountPrompt = new JLabel("Transaction Amount (₹ INR)");
+        // 3. Amount Input Section
+        JLabel lblAmountPrompt = new JLabel("Transaction Amount (\u20B9 INR)");
         lblAmountPrompt.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblAmountPrompt.setForeground(COLOR_TEXT_MAIN);
         card.add(lblAmountPrompt);
@@ -345,10 +348,10 @@ public class TransactionPanel extends JPanel {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(COLOR_INPUT_BG);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
-                g2.setColor(txtAmount.hasFocus() ? COLOR_PURPLE_PRIMARY : COLOR_BORDER_SUBTLE);
-                g2.setStroke(new BasicStroke(txtAmount.hasFocus() ? 1.6f : 1.0f));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                g2.setColor(txtAmount != null && txtAmount.hasFocus() ? COLOR_TEXT_MAIN : COLOR_BORDER_SUBTLE);
+                g2.setStroke(new BasicStroke(txtAmount != null && txtAmount.hasFocus() ? 1.5f : 1.0f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.dispose();
             }
         };
@@ -357,22 +360,23 @@ public class TransactionPanel extends JPanel {
         amountInputContainer.setPreferredSize(new Dimension(420, 46));
         amountInputContainer.setBorder(BorderFactory.createEmptyBorder(4, 14, 4, 14));
 
-        JLabel lblRupee = new JLabel("₹");
-        lblRupee.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        lblRupee.setForeground(COLOR_PURPLE_PRIMARY);
-        amountInputContainer.add(lblRupee, BorderLayout.WEST);
+        JLabel lblCurrencySymbol = new JLabel("\u20B9");
+        lblCurrencySymbol.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblCurrencySymbol.setForeground(COLOR_TEXT_SUBTLE);
+        amountInputContainer.add(lblCurrencySymbol, BorderLayout.WEST);
 
         txtAmount = new JTextField();
         txtAmount.setFont(new Font("Segoe UI", Font.BOLD, 16));
         txtAmount.setForeground(COLOR_TEXT_MAIN);
+        txtAmount.setCaretColor(COLOR_TEXT_MAIN);
         txtAmount.setOpaque(false);
         txtAmount.setBorder(null);
         txtAmount.addFocusListener(new FocusAdapter() {
             @Override
             public void focusGained(FocusEvent e) {
                 amountInputContainer.repaint();
+                lblValidationError.setText(" ");
             }
-
             @Override
             public void focusLost(FocusEvent e) {
                 amountInputContainer.repaint();
@@ -382,7 +386,7 @@ public class TransactionPanel extends JPanel {
         card.add(amountInputContainer);
         card.add(Box.createVerticalStrut(10));
 
-        // Preset Amount Chips (₹500, ₹1,000, ₹5,000, ₹15,000, ₹50,000)
+        // Quick Amount Preset Chips (Width 88px prevents any truncation)
         JPanel presetsRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         presetsRow.setOpaque(false);
 
@@ -390,7 +394,7 @@ public class TransactionPanel extends JPanel {
         presetChips = new JButton[presets.length];
         for (int i = 0; i < presets.length; i++) {
             String val = presets[i];
-            JButton chip = createPresetChip("₹ " + val);
+            JButton chip = createPresetChip("\u20B9 " + val);
             chip.addActionListener(e -> {
                 txtAmount.setText(val.replace(",", ""));
                 txtAmount.requestFocusInWindow();
@@ -407,17 +411,17 @@ public class TransactionPanel extends JPanel {
         lblValidationError.setFont(new Font("Segoe UI", Font.BOLD, 11));
         lblValidationError.setForeground(COLOR_STATUS_BLOCKED);
         card.add(lblValidationError);
-        card.add(Box.createVerticalStrut(8));
+        card.add(Box.createVerticalStrut(6));
 
         // Submitting / Processing Notification Label
         lblProcessingNotice = new JLabel(" ");
         lblProcessingNotice.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblProcessingNotice.setForeground(COLOR_PURPLE_PRIMARY);
+        lblProcessingNotice.setForeground(COLOR_STATUS_APPROVED);
         card.add(lblProcessingNotice);
-        card.add(Box.createVerticalStrut(10));
+        card.add(Box.createVerticalStrut(16));
 
-        // 3. Submit Action Button
-        btnSubmit = DashboardFrame.createGradientPillButton("Authorize & Process Transaction →", 320, 44);
+        // Primary Submit Action Button
+        btnSubmit = DashboardFrame.createGradientPillButton("Authorize & Process Transaction \u2192", 340, 44);
         btnSubmit.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnSubmit.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnSubmit.addActionListener(e -> executeTransactionSubmission());
@@ -433,131 +437,143 @@ public class TransactionPanel extends JPanel {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 if (getModel().isPressed()) {
-                    g2.setColor(new Color(233, 213, 255));
+                    g2.setColor(new Color(61, 82, 64));
                 } else if (getModel().isRollover()) {
-                    g2.setColor(new Color(243, 232, 255));
+                    g2.setColor(new Color(31, 61, 43));
                 } else {
-                    g2.setColor(new Color(248, 250, 252));
+                    g2.setColor(new Color(31, 61, 43));
                 }
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.setColor(COLOR_BORDER_SUBTLE);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.setColor(new Color(45, 50, 65));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
                 g2.dispose();
                 super.paintComponent(g);
             }
         };
         btn.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btn.setForeground(COLOR_TEXT_MAIN);
+        btn.setForeground(new Color(245, 240, 230));
         btn.setOpaque(false);
         btn.setContentAreaFilled(false);
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(74, 28));
+        btn.setPreferredSize(new Dimension(88, 30));
+        btn.setMaximumSize(new Dimension(88, 30));
         return btn;
     }
 
     private JPanel createSecurityAndLimitsCard() {
         JPanel container = new JPanel();
         container.setLayout(new BoxLayout(container, BoxLayout.Y_AXIS));
+        container.setAlignmentX(Component.LEFT_ALIGNMENT);
         container.setOpaque(false);
-        container.setPreferredSize(new Dimension(320, 0));
+        container.setPreferredSize(new Dimension(310, 0));
+        container.setMaximumSize(new Dimension(310, Integer.MAX_VALUE));
 
         // 1. Transaction Limits Reference Table
         JPanel limitsCard = DashboardFrame.createStyledCardPanel();
         limitsCard.setLayout(new BoxLayout(limitsCard, BoxLayout.Y_AXIS));
+        limitsCard.setAlignmentX(Component.LEFT_ALIGNMENT);
         limitsCard.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JLabel lblLimitsTitle = new JLabel("Transaction Type Limits");
+        JLabel lblLimitsTitle = new JLabel("Transaction Limits ");
         lblLimitsTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblLimitsTitle.setForeground(COLOR_TEXT_MAIN);
+        lblLimitsTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
         limitsCard.add(lblLimitsTitle);
-        limitsCard.add(Box.createVerticalStrut(10));
+        limitsCard.add(Box.createVerticalStrut(12));
 
-        limitsCard.add(createLimitRow("Transfer", "₹ 200,000", "Account-to-Account"));
-        limitsCard.add(Box.createVerticalStrut(6));
-        limitsCard.add(createLimitRow("Payment", "₹ 100,000", "Peer / Merchant"));
-        limitsCard.add(Box.createVerticalStrut(6));
-        limitsCard.add(createLimitRow("Debit", "₹ 100,000", "Direct Debit"));
-        limitsCard.add(Box.createVerticalStrut(6));
-        limitsCard.add(createLimitRow("Cash Out", "₹ 50,000", "ATM Withdrawal"));
-        limitsCard.add(Box.createVerticalStrut(6));
-        limitsCard.add(createLimitRow("Cash In", "₹ 50,000", "Cash Deposit"));
+        limitsCard.add(createLimitRow("Transfer", "\u20B9 200,000", "Account-to-Account"));
+        limitsCard.add(Box.createVerticalStrut(8));
+        limitsCard.add(createLimitRow("Payment", "\u20B9 100,000", "Peer / Merchant"));
+        limitsCard.add(Box.createVerticalStrut(8));
+        limitsCard.add(createLimitRow("Debit", "\u20B9 100,000", "Direct Debit"));
+        limitsCard.add(Box.createVerticalStrut(8));
+        limitsCard.add(createLimitRow("Cash Out", "\u20B9 50,000", "ATM Withdrawal"));
+        limitsCard.add(Box.createVerticalStrut(8));
+        limitsCard.add(createLimitRow("Cash In", "\u20B9 50,000", "Cash Deposit"));
 
         container.add(limitsCard);
-        container.add(Box.createVerticalStrut(12));
+        container.add(Box.createVerticalStrut(14));
 
         // 2. AI Security Assurance Card
         JPanel secCard = DashboardFrame.createStyledCardPanel();
         secCard.setLayout(new BoxLayout(secCard, BoxLayout.Y_AXIS));
-        secCard.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        secCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+        secCard.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
 
-        JLabel lblSecTitle = new JLabel("SafePay AI Fraud Inspection");
+        JLabel lblSecTitle = new JLabel("SafePay AI Fraud Protection ");
         lblSecTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblSecTitle.setForeground(COLOR_PURPLE_PRIMARY);
+        lblSecTitle.setForeground(COLOR_TEXT_MAIN);
+        lblSecTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
         secCard.add(lblSecTitle);
-        secCard.add(Box.createVerticalStrut(8));
+        secCard.add(Box.createVerticalStrut(12));
 
-        secCard.add(createBulletPoint("AI real-time behavioral risk assessment"));
-        secCard.add(Box.createVerticalStrut(4));
-        secCard.add(createBulletPoint("Behavioral velocity & anomaly rule engine"));
-        secCard.add(Box.createVerticalStrut(4));
-        secCard.add(createBulletPoint("Real-time balance deduction on APPROVED status"));
-        secCard.add(Box.createVerticalStrut(4));
-        secCard.add(createBulletPoint("Immutable audit trail for all transaction events"));
+        secCard.add(createBulletPoint("Real-time behavioral risk scoring"));
+        secCard.add(Box.createVerticalStrut(6));
+        secCard.add(createBulletPoint("Pre-auth velocity & anomaly rule engine"));
+        secCard.add(Box.createVerticalStrut(6));
+        secCard.add(createBulletPoint("Instant atomic balance debit on APPROVED"));
+        secCard.add(Box.createVerticalStrut(6));
+        secCard.add(createBulletPoint("Immutable cryptographic audit trail"));
 
         container.add(secCard);
         return container;
     }
 
-    private JPanel createLimitRow(String type, String limit, String desc) {
-        JPanel row = new JPanel(new BorderLayout(8, 0));
+    private JPanel createLimitRow(String type, String maxVal, String desc) {
+        JPanel row = new JPanel(new BorderLayout(12, 0));
         row.setOpaque(false);
 
         JPanel left = new JPanel();
         left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
         left.setOpaque(false);
 
-        JLabel lblT = new JLabel(type);
-        lblT.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblT.setForeground(COLOR_TEXT_MAIN);
-        left.add(lblT);
+        JLabel lblType = new JLabel(type);
+        lblType.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblType.setForeground(COLOR_TEXT_MAIN);
+        left.add(lblType);
 
-        JLabel lblD = new JLabel(desc);
-        lblD.setFont(new Font("Segoe UI", Font.PLAIN, 10));
-        lblD.setForeground(COLOR_TEXT_SUBTLE);
-        left.add(lblD);
+        JLabel lblDesc = new JLabel(desc);
+        lblDesc.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        lblDesc.setForeground(COLOR_TEXT_SUBTLE);
+        left.add(lblDesc);
 
-        row.add(left, BorderLayout.WEST);
+        JLabel lblVal = new JLabel(maxVal + "  ");
+        lblVal.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblVal.setForeground(COLOR_TEXT_MAIN);
+        lblVal.setHorizontalAlignment(SwingConstants.RIGHT);
 
-        JLabel lblL = new JLabel(limit);
-        lblL.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblL.setForeground(COLOR_PURPLE_PRIMARY);
-        row.add(lblL, BorderLayout.EAST);
-
+        row.add(left, BorderLayout.CENTER);
+        row.add(lblVal, BorderLayout.EAST);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         return row;
     }
 
     private JPanel createBulletPoint(String text) {
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel row = new JPanel(new BorderLayout(8, 0));
         row.setOpaque(false);
-        JLabel dot = new JLabel("•");
-        dot.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        dot.setForeground(COLOR_PURPLE_PRIMARY);
-        row.add(dot);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
+
+        JLabel dot = new JLabel("\u2022");
+        dot.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        dot.setForeground(COLOR_STATUS_APPROVED);
+        row.add(dot, BorderLayout.WEST);
 
         JLabel lbl = new JLabel(text);
         lbl.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lbl.setForeground(COLOR_TEXT_SUBTLE);
-        row.add(lbl);
+        row.add(lbl, BorderLayout.CENTER);
         return row;
     }
 
     private void updateLimitNotice() {
         TransactionTypeItem item = (TransactionTypeItem) cmbType.getSelectedItem();
         if (item != null) {
-            lblLimitNotice.setText("ℹ Maximum transaction limit for " + item.type.name() + " is " + item.limitText + " INR.");
-        }
+            lblLimitNotice.setText("Policy Limit: " + item.limitText + " / transaction");
+                    }
     }
 
     private void updateReceiverFieldVisibility() {
@@ -565,26 +581,29 @@ public class TransactionPanel extends JPanel {
         boolean isTransfer = item != null && item.type == TransactionType.TRANSFER;
         if (receiverAccountContainer != null) {
             receiverAccountContainer.setVisible(isTransfer);
+            receiverAccountContainer.revalidate();
+            receiverAccountContainer.repaint();
         }
         if (txtReceiverAccount != null) {
-            txtReceiverAccount.setEnabled(isTransfer && !isSubmitting);
-        }
-        if (getParent() != null) {
-            revalidate();
-            repaint();
+            txtReceiverAccount.setEnabled(isTransfer);
         }
     }
 
     // =========================================================================
-    // 2. TRANSACTION SUBMISSION & VALIDATION
+    // SUBMISSION & VALIDATION LOGIC
     // =========================================================================
 
     public void executeTransactionSubmission() {
         if (isSubmitting) return;
 
-        // Reset validation label
+        // Reset error message
         lblValidationError.setText(" ");
-        lblProcessingNotice.setText(" ");
+
+        TransactionTypeItem selectedItem = (TransactionTypeItem) cmbType.getSelectedItem();
+        if (selectedItem == null) {
+            lblValidationError.setText("Please select a transaction type.");
+            return;
+        }
 
         String rawAmount = txtAmount.getText().trim();
         if (rawAmount.isEmpty()) {
@@ -596,8 +615,8 @@ public class TransactionPanel extends JPanel {
         BigDecimal amount;
         try {
             amount = new BigDecimal(rawAmount);
-        } catch (NumberFormatException e) {
-            lblValidationError.setText("Invalid amount format. Please enter a valid decimal number (e.g. 1500.00).");
+        } catch (NumberFormatException ex) {
+            lblValidationError.setText("Invalid amount format. Please enter a valid decimal number.");
             txtAmount.requestFocusInWindow();
             return;
         }
@@ -614,20 +633,17 @@ public class TransactionPanel extends JPanel {
             return;
         }
 
-        TransactionTypeItem selectedItem = (TransactionTypeItem) cmbType.getSelectedItem();
-        if (selectedItem == null) {
-            lblValidationError.setText("Please select a transaction type.");
-            return;
-        }
-
         String receiverAccountNumber = null;
         if (selectedItem.type == TransactionType.TRANSFER) {
-            String rawReceiver = txtReceiverAccount != null ? txtReceiverAccount.getText().trim() : "";
+            String rawReceiver = txtReceiverAccount.getText().trim();
             if (rawReceiver.isEmpty()) {
                 lblValidationError.setText("Please enter the recipient's account number for transfers.");
-                if (txtReceiverAccount != null) {
-                    txtReceiverAccount.requestFocusInWindow();
-                }
+                txtReceiverAccount.requestFocusInWindow();
+                return;
+            }
+            if (!rawReceiver.matches("\\d{10,20}")) {
+                lblValidationError.setText("Recipient account number must be 10-20 numeric digits.");
+                txtReceiverAccount.requestFocusInWindow();
                 return;
             }
             receiverAccountNumber = rawReceiver;
@@ -635,7 +651,7 @@ public class TransactionPanel extends JPanel {
 
         // Set submittal state (prevents duplicate submission)
         setSubmittingState(true);
-        lblProcessingNotice.setText("⏳ Evaluating transaction with SafePay AI Fraud Protection...");
+        lblProcessingNotice.setText("Evaluating transaction with SafePay AI Protection...");
 
         final TransactionRequest req = new TransactionRequest(amount, selectedItem.type.name(), receiverAccountNumber);
 
@@ -648,22 +664,19 @@ public class TransactionPanel extends JPanel {
             @Override
             protected void done() {
                 try {
-                    TransactionResponse response = get();
-                    if (response != null) {
-                        displayResultScreen(response);
-                        if (onTransactionSuccess != null) {
-                            onTransactionSuccess.run();
-                        }
-                    } else {
-                        lblValidationError.setText("Received empty response from transaction service.");
-                    }
-                } catch (Exception ex) {
-                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                    String errorMsg = cause.getMessage() != null ? cause.getMessage() : "Transaction failed.";
-                    lblValidationError.setText("Notice: " + errorMsg);
-                } finally {
+                    TransactionResponse res = get();
                     setSubmittingState(false);
                     lblProcessingNotice.setText(" ");
+                    if (onTransactionSuccess != null) {
+                        onTransactionSuccess.run();
+                    }
+                    displayResultScreen(res);
+                } catch (Exception ex) {
+                    setSubmittingState(false);
+                    lblProcessingNotice.setText(" ");
+                    String err = ex.getCause() != null ? ex.getCause().getMessage() : ex.getMessage();
+                    if (err == null || err.isBlank()) err = "Connection to SafePay server failed.";
+                    lblValidationError.setText(err);
                 }
             }
         }.execute();
@@ -674,10 +687,8 @@ public class TransactionPanel extends JPanel {
         btnSubmit.setEnabled(!submitting);
         txtAmount.setEnabled(!submitting);
         cmbType.setEnabled(!submitting);
-        TransactionTypeItem item = cmbType != null ? (TransactionTypeItem) cmbType.getSelectedItem() : null;
-        boolean isTransfer = item != null && item.type == TransactionType.TRANSFER;
         if (txtReceiverAccount != null) {
-            txtReceiverAccount.setEnabled(!submitting && isTransfer);
+            txtReceiverAccount.setEnabled(!submitting);
         }
         for (JButton chip : presetChips) {
             chip.setEnabled(!submitting);
@@ -685,7 +696,7 @@ public class TransactionPanel extends JPanel {
     }
 
     // =========================================================================
-    // 3. TRANSACTION RESULT SCREEN (RECEIPT & DECISION)
+    // 2. RESULT & AUDIT RECEIPT SCREEN
     // =========================================================================
 
     private JScrollPane createResultScreen() {
@@ -705,12 +716,12 @@ public class TransactionPanel extends JPanel {
                 int h = getHeight();
 
                 Color c1 = COLOR_STATUS_APPROVED;
-                Color c2 = new Color(21, 128, 61);
+                Color c2 = new Color(5, 150, 105);
 
                 String st = lblReceiptStatus != null ? lblReceiptStatus.getText() : "APPROVED";
                 if ("PENDING_REVIEW".equalsIgnoreCase(st)) {
-                    c1 = new Color(124, 58, 237); // #7C3AED (SafePay Purple)
-                    c2 = new Color(79, 70, 229);  // #4F46E5 (Indigo)
+                    c1 = new Color(217, 119, 6);  // Amber
+                    c2 = new Color(180, 83, 9);
                 } else if ("BLOCKED".equalsIgnoreCase(st)) {
                     c1 = COLOR_STATUS_BLOCKED;
                     c2 = new Color(185, 28, 28);
@@ -721,32 +732,26 @@ public class TransactionPanel extends JPanel {
 
                 GradientPaint gp = new GradientPaint(0, 0, c1, w, h, c2);
                 g2.setPaint(gp);
-                g2.fillRoundRect(0, 0, w, h, 20, 20);
-
-                // Watermark decorative vector circles
-                g2.setColor(new Color(255, 255, 255, 18));
-                g2.fillOval(w - 120, -30, 160, 160);
-                g2.fillOval(w - 70, 20, 100, 100);
-
+                g2.fillRoundRect(0, 0, w, h, 18, 18);
                 g2.dispose();
             }
         };
         resultBannerCard.setOpaque(false);
         resultBannerCard.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
-        resultBannerCard.setMaximumSize(new Dimension(Short.MAX_VALUE, 110));
+        resultBannerCard.setMaximumSize(new Dimension(Short.MAX_VALUE, 100));
 
         JPanel bannerTextCluster = new JPanel();
         bannerTextCluster.setLayout(new BoxLayout(bannerTextCluster, BoxLayout.Y_AXIS));
         bannerTextCluster.setOpaque(false);
 
         lblResultTitle = new JLabel("Transaction Approved");
-        lblResultTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        lblResultTitle.setFont(new Font("Segoe UI", Font.BOLD, 20));
         lblResultTitle.setForeground(Color.WHITE);
         bannerTextCluster.add(lblResultTitle);
         bannerTextCluster.add(Box.createVerticalStrut(4));
 
-        lblResultSubtitle = new JLabel("Your payment has been authorized and settled.");
-        lblResultSubtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        lblResultSubtitle = new JLabel("Your transaction has been authorized and settled.");
+        lblResultSubtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblResultSubtitle.setForeground(new Color(241, 245, 249));
         bannerTextCluster.add(lblResultSubtitle);
 
@@ -760,7 +765,7 @@ public class TransactionPanel extends JPanel {
         receiptCard.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
         JLabel lblReceiptHeader = new JLabel("Official Audit Receipt");
-        lblReceiptHeader.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblReceiptHeader.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblReceiptHeader.setForeground(COLOR_TEXT_MAIN);
         receiptCard.add(lblReceiptHeader);
         receiptCard.add(Box.createVerticalStrut(14));
@@ -798,38 +803,42 @@ public class TransactionPanel extends JPanel {
         actionRow.setOpaque(false);
 
         JButton btnNewTx = DashboardFrame.createGradientPillButton("Initiate Another Transaction", 220, 42);
-        btnNewTx.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnNewTx.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnNewTx.addActionListener(e -> resetFormAndShow());
         actionRow.add(btnNewTx);
 
-        JButton btnBackDash = new JButton("Return to Dashboard") {
+        JButton btnHome = new JButton("Return to Dashboard \u2192") {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(241, 245, 249));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
-                g2.setColor(COLOR_BORDER_SUBTLE);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
+                if (getModel().isPressed()) {
+                    g2.setColor(new Color(61, 82, 64));
+                } else if (getModel().isRollover()) {
+                    g2.setColor(new Color(31, 61, 43));
+                } else {
+                    g2.setColor(new Color(31, 61, 43));
+                }
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                g2.setColor(new Color(45, 50, 65));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.dispose();
                 super.paintComponent(g);
             }
         };
-        btnBackDash.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnBackDash.setForeground(COLOR_TEXT_MAIN);
-        btnBackDash.setOpaque(false);
-        btnBackDash.setContentAreaFilled(false);
-        btnBackDash.setBorderPainted(false);
-        btnBackDash.setFocusPainted(false);
-        btnBackDash.setPreferredSize(new Dimension(180, 42));
-        btnBackDash.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnBackDash.addActionListener(e -> {
+        btnHome.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnHome.setForeground(COLOR_TEXT_MAIN);
+        btnHome.setOpaque(false);
+        btnHome.setContentAreaFilled(false);
+        btnHome.setBorderPainted(false);
+        btnHome.setFocusPainted(false);
+        btnHome.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnHome.setPreferredSize(new Dimension(190, 42));
+        btnHome.addActionListener(e -> {
             if (onNavigateToDashboard != null) {
                 onNavigateToDashboard.run();
             }
         });
-        actionRow.add(btnBackDash);
+        actionRow.add(btnHome);
 
         content.add(actionRow);
 
@@ -840,69 +849,76 @@ public class TransactionPanel extends JPanel {
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        scrollPane.getVerticalScrollBar().setUI(new BaseAppFrame.DarkScrollBarUI());
         return scrollPane;
     }
 
-    private JPanel createReceiptRow(String label, JLabel valueLabel) {
-        JPanel row = new JPanel(new BorderLayout(14, 0));
+    private JPanel createReceiptRow(String label, JLabel valLabel) {
+        JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
-        row.setMaximumSize(new Dimension(Short.MAX_VALUE, 26));
+        row.setBorder(BorderFactory.createEmptyBorder(6, 0, 6, 0));
 
-        JLabel lbl = new JLabel(label);
+        JLabel lbl = new JLabel(label + "  ");
         lbl.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lbl.setForeground(COLOR_TEXT_SUBTLE);
         row.add(lbl, BorderLayout.WEST);
 
-        valueLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        valueLabel.setForeground(COLOR_TEXT_MAIN);
-        row.add(valueLabel, BorderLayout.EAST);
-
+        valLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        valLabel.setForeground(COLOR_TEXT_MAIN);
+        row.add(valLabel, BorderLayout.EAST);
         return row;
     }
 
-    private JComponent createDivider() {
-        JComponent comp = new JComponent() {
+    private JPanel createDivider() {
+        JPanel div = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
-                g.setColor(COLOR_CARD_OUTLINE);
-                g.drawLine(0, 3, getWidth(), 3);
+                g.setColor(COLOR_BORDER_SUBTLE);
+                g.fillRect(0, 0, getWidth(), 1);
             }
         };
-        comp.setMaximumSize(new Dimension(Short.MAX_VALUE, 6));
-        comp.setPreferredSize(new Dimension(0, 6));
-        return comp;
+        div.setOpaque(false);
+        div.setMaximumSize(new Dimension(Short.MAX_VALUE, 1));
+        div.setPreferredSize(new Dimension(0, 1));
+        return div;
     }
 
     public void displayResultScreen(TransactionResponse res) {
-        String status = res.status() != null ? res.status().toUpperCase() : "UNKNOWN";
+        String status = res.status() != null ? res.status() : "UNKNOWN";
+        boolean approved = "APPROVED".equalsIgnoreCase(status);
+        boolean pendingReview = "PENDING_REVIEW".equalsIgnoreCase(status);
 
-        if ("APPROVED".equals(status)) {
-            lblResultTitle.setText("Transaction Approved & Settled");
-            lblResultSubtitle.setText("Your payment was evaluated as legitimate and processed successfully.");
-            lblReceiptStatus.setForeground(COLOR_STATUS_APPROVED);
-        } else if ("PENDING_REVIEW".equals(status)) {
+        if (pendingReview) {
             lblResultTitle.setText("Transaction Submitted for Review");
-            lblResultSubtitle.setText("Flagged for verification by SafePay Fraud Protection. Balances remain unchanged pending administrator review.");
+            lblResultSubtitle.setText("Your transaction requires administrator review. Balances remain unchanged until evaluated.");
             lblReceiptStatus.setForeground(COLOR_STATUS_PENDING);
-        } else if ("BLOCKED".equals(status)) {
-            lblResultTitle.setText("Transaction Blocked by SafePay AI");
-            lblResultSubtitle.setText("High-risk or anomalous activity flagged by AI Fraud Protection.");
-            lblReceiptStatus.setForeground(COLOR_STATUS_BLOCKED);
-        } else {
+        } else if (approved) {
+            lblResultTitle.setText("Transaction Approved");
+            lblResultSubtitle.setText(res.message() != null ? res.message() : "Your transaction was authorized and settled.");
+            lblReceiptStatus.setForeground(COLOR_STATUS_APPROVED);
+        } else if ("DECLINED".equalsIgnoreCase(status)) {
             lblResultTitle.setText("Transaction Declined");
-            lblResultSubtitle.setText("The request was declined based on business rules or account constraints.");
+            lblResultSubtitle.setText(res.message() != null ? res.message() : "Transaction declined per policy limits.");
             lblReceiptStatus.setForeground(COLOR_STATUS_DECLINED);
+        } else {
+            lblResultTitle.setText("Transaction Blocked");
+            lblResultSubtitle.setText(res.message() != null ? res.message() : "High fraud risk detected. Transaction was halted.");
+            lblReceiptStatus.setForeground(COLOR_STATUS_BLOCKED);
         }
 
-        lblReceiptId.setText(res.transactionId() != null ? "#" + res.transactionId() : "N/A");
-        lblReceiptAmount.setText(res.amount() != null ? DashboardFrame.formatCurrency(res.amount()) + " INR" : "₹ 0.00");
-        lblReceiptType.setText(res.transactionType() != null ? res.transactionType() : "PAYMENT");
+        lblReceiptId.setText("#" + (res.transactionId() != null ? res.transactionId() : "---"));
+        lblReceiptAmount.setText(DashboardFrame.formatCurrency(res.amount()));
+        lblReceiptType.setText(res.transactionType() != null ? res.transactionType() : "---");
         lblReceiptStatus.setText(status);
         lblReceiptTime.setText(res.transactionTime() != null ? res.transactionTime() : "Just now");
+        lblReceiptRisk.setText((res.riskAssessment() != null ? res.riskAssessment() : "N/A") + (res.fraudProbability() != null ? " (Score: " + String.format(Locale.US, "%.2f", res.fraudProbability()) + ")" : ""));
+        lblReceiptReason.setText(res.detectionReason() != null ? res.detectionReason() : "None");
 
-        lblReceiptRisk.setText(res.riskAssessment() != null ? res.riskAssessment() : "LOW");
-        lblReceiptReason.setText(res.detectionReason() != null ? res.detectionReason() : "Normal / Legitimate");
-        lblReceiptBalance.setText(res.newBalance() != null ? DashboardFrame.formatCurrency(res.newBalance()) + " INR" : "N/A");
+        if (res.newBalance() != null) {
+            lblReceiptBalance.setText(DashboardFrame.formatCurrency(res.newBalance()));
+        } else {
+            lblReceiptBalance.setText("Unchanged");
+        }
 
         resultBannerCard.repaint();
         cardLayout.show(containerPanel, VIEW_RESULT);
@@ -913,14 +929,18 @@ public class TransactionPanel extends JPanel {
         if (txtReceiverAccount != null) {
             txtReceiverAccount.setText("");
         }
-        updateReceiverFieldVisibility();
         lblValidationError.setText(" ");
         lblProcessingNotice.setText(" ");
+        cmbType.setSelectedIndex(0);
+        updateLimitNotice();
+        updateReceiverFieldVisibility();
         cardLayout.show(containerPanel, VIEW_FORM);
-        txtAmount.requestFocusInWindow();
     }
 
-    // Accessors for unit testing
+    // =========================================================================
+    // GETTERS & NESTED CLASSES (Testing API)
+    // =========================================================================
+
     public JComboBox<TransactionTypeItem> getCmbType() {
         return cmbType;
     }
@@ -965,7 +985,6 @@ public class TransactionPanel extends JPanel {
         return lblReceiptBalance;
     }
 
-    // =========================================================================
     public JTextField getTxtReceiverAccount() {
         return txtReceiverAccount;
     }
@@ -977,9 +996,6 @@ public class TransactionPanel extends JPanel {
     public JLabel getLblResultSubtitle() {
         return lblResultSubtitle;
     }
-
-    // INNER CLASSES: TRANSACTION TYPE ITEM & RENDERER
-    // =========================================================================
 
     public static class TransactionTypeItem {
         public final TransactionType type;
@@ -1004,14 +1020,20 @@ public class TransactionPanel extends JPanel {
         @Override
         public Component getListCellRendererComponent(
                 JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-
-            JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+            JLabel lbl = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
             if (value instanceof TransactionTypeItem item) {
-                label.setText(item.title + " — " + item.description + " [" + item.limitText + "]");
-                label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-                label.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+                lbl.setText(item.title + " — " + item.limitText + " (" + item.description + ")");
             }
-            return label;
+            lbl.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            lbl.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+            if (isSelected) {
+                lbl.setBackground(new Color(61, 82, 64));
+                lbl.setForeground(Color.WHITE);
+            } else {
+                lbl.setBackground(COLOR_INPUT_BG);
+                lbl.setForeground(COLOR_TEXT_MAIN);
+            }
+            return lbl;
         }
     }
 }

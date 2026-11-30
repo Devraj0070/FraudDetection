@@ -5,8 +5,9 @@ import { cn } from '@/lib/utils';
 
 interface BadgeProps {
   children: React.ReactNode;
-  variant?: 'lime' | 'success' | 'warning' | 'danger' | 'neutral' | 'outline';
+  variant?: 'success' | 'warning' | 'danger' | 'info' | 'purple' | 'sand' | 'neutral' | 'outline';
   size?: 'sm' | 'md';
+  pulse?: boolean;
   className?: string;
 }
 
@@ -14,15 +15,29 @@ export function Badge({
   children,
   variant = 'neutral',
   size = 'sm',
+  pulse = false,
   className,
 }: BadgeProps) {
   const variantStyles = {
-    lime: 'bg-lime/10 text-lime border-lime/30 shadow-[0_0_10px_rgba(216,255,0,0.15)]',
-    success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-    warning: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-    danger: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-    neutral: 'bg-neutral-800 text-neutral-300 border-neutral-700',
-    outline: 'bg-transparent text-neutral-400 border-neutral-800',
+    success: 'bg-[#1F3D2B] text-[#D4F0DB] border-[#5B715B]',
+    warning: 'bg-[#433215] text-[#FDE68A] border-[#785E28]',
+    danger: 'bg-[#451B1D] text-[#FCA5A5] border-[#7F2B30]',
+    info: 'bg-[#1B2F3D] text-[#BAE6FD] border-[#2A4D66]',
+    purple: 'bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/35',
+    sand: 'bg-[#E8DCC4]/15 text-[#F5F0E6] border-[#D8C8A8]/30',
+    neutral: 'bg-[#172F22] text-[#D8C8A8] border-[#3D5240]',
+    outline: 'bg-transparent text-[#D8C8A8] border-[#3D5240]',
+  };
+
+  const dotColors = {
+    success: 'bg-[#34D399]',
+    warning: 'bg-[#F59E0B]',
+    danger: 'bg-[#F87171]',
+    info: 'bg-[#38BDF8]',
+    purple: 'bg-[#A78BFA]',
+    sand: 'bg-[#E8DCC4]',
+    neutral: 'bg-[#A9AA9D]',
+    outline: 'bg-[#A9AA9D]',
   };
 
   const sizeStyles = {
@@ -33,33 +48,38 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 font-mono uppercase font-medium rounded-full border',
+        'inline-flex items-center gap-1.5 font-mono uppercase font-semibold rounded-[4px] border select-none',
         variantStyles[variant],
         sizeStyles[size],
         className
       )}
     >
+      <span
+        className={cn(
+          'w-1.5 h-1.5 rounded-full shrink-0',
+          dotColors[variant],
+          pulse && 'animate-ping'
+        )}
+      />
       {children}
     </span>
   );
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const normalized = (status || '').toUpperCase();
-  if (normalized === 'APPROVED' || normalized === 'ACTIVE' || normalized === 'RESOLVED') {
-    return <Badge variant="success">{status}</Badge>;
+  const normalized = status ? status.toUpperCase() : 'PENDING';
+
+  if (normalized === 'APPROVED' || normalized === 'COMPLETED' || normalized === 'ACTIVE' || normalized === 'VERIFIED') {
+    return <Badge variant="success">Approved</Badge>;
   }
-  if (normalized === 'PENDING_REVIEW' || normalized === 'PENDING' || normalized === 'REVIEW') {
-    return <Badge variant="warning">{status.replace('_', ' ')}</Badge>;
+  if (normalized === 'ESCROW' || normalized === 'PENDING' || normalized === 'HOLD' || normalized === 'UNDER_REVIEW') {
+    return <Badge variant="warning">Security Hold</Badge>;
   }
-  if (normalized === 'DECLINED' || normalized === 'BLOCKED' || normalized === 'REJECTED' || normalized === 'HIGH') {
-    return <Badge variant="danger">{status}</Badge>;
+  if (normalized === 'REJECTED' || normalized === 'BLOCKED' || normalized === 'FAILED') {
+    return <Badge variant="danger">Restricted</Badge>;
   }
-  if (normalized === 'MEDIUM') {
-    return <Badge variant="warning">MED RISK</Badge>;
-  }
-  if (normalized === 'LOW') {
-    return <Badge variant="lime">LOW RISK</Badge>;
+  if (normalized === 'PROCESSING' || normalized === 'SETTLING') {
+    return <Badge variant="purple">Settling</Badge>;
   }
   return <Badge variant="neutral">{status}</Badge>;
 }

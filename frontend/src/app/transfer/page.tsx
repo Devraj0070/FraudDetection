@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -7,21 +7,22 @@ import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import { DashboardResponse, TransactionResponse, TransactionType } from '@/lib/types';
 import { CustomerNavbar } from '@/components/layout/CustomerNavbar';
+import { Footer } from '@/components/layout/Footer';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge } from '@/components/ui/Badge';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatDate } from '@/lib/utils';
 import {
   Send,
   AlertCircle,
   CheckCircle2,
-  AlertTriangle,
-  Lock,
-  ArrowRight,
-  Shield,
-  Cpu,
+  ShieldCheck,
   ChevronRight,
-  UserCheck,
-  Zap,
+  RefreshCw,
+  Wallet,
+  ArrowRight,
+  Building2,
+  Globe2,
+  Lock,
 } from 'lucide-react';
 
 export default function TransferPage() {
@@ -46,389 +47,293 @@ export default function TransferPage() {
     }
   }, [user, authLoading, router]);
 
-  const handleSelectRecipient = (acct: string) => {
-    setReceiverAccount(acct);
-    setError(null);
-  };
-
-  const handleSelectAmount = (val: number | string) => {
+  const handlePresetAmount = (val: number) => {
     setAmount(val.toString());
     setError(null);
   };
 
-  const handleTransfer = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setResult(null);
 
-    const parsedAmount = parseFloat(amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setError('Please specify a positive transfer amount greater than 0.');
+    const numericAmount = parseFloat(amount);
+    if (isNaN(numericAmount) || numericAmount <= 0) {
+      setError('Please specify a valid transfer amount.');
       return;
     }
-
-    if ((transactionType === 'TRANSFER' || transactionType === 'PAYMENT') && !receiverAccount.trim()) {
-      setError('Recipient account number is mandatory for transfer and payment operations.');
+    if (!receiverAccount.trim()) {
+      setError('Please provide the recipient account number.');
       return;
     }
-
-    // Generate unique idempotency key for this logical submission
-    const idempotencyKey = typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID()
-      : 'txn_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
 
     setLoading(true);
     try {
-      const res = await api.transactions.create(
-        {
-          amount: parsedAmount,
-          transactionType,
-          receiverAccountNumber: receiverAccount.trim() || undefined,
-          idempotencyKey,
-        },
-        idempotencyKey
-      );
-
+      const res = await api.transactions.create({
+        receiverAccountNumber: receiverAccount.trim(),
+        amount: numericAmount,
+        transactionType,
+      });
       setResult(res);
       setIsModalOpen(true);
-      if (res.success) {
-        setAmount('');
-        // Refresh dashboard balance
-        api.dashboard.get().then((data) => setDashboard(data)).catch(() => {});
-      }
+      // Refresh available balance
+      api.dashboard.get().then((data) => setDashboard(data)).catch(() => {});
     } catch (err: any) {
-      setError(err.message || 'Transaction submission failed. Please try again.');
+      setError(err.message || 'The transfer could not be submitted. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#12291D] text-[#F5F0E6] flex flex-col justify-between">
+        <CustomerNavbar />
+        <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex items-center justify-center">
+          <div className="p-8 rounded-2xl bg-[#172F22]/90 border border-[#3D5240] text-center space-y-3">
+            <div className="w-8 h-8 rounded-lg bg-[#1F3D2B] border border-[#5B715B] flex items-center justify-center mx-auto animate-pulse">
+              <Lock className="w-4 h-4 text-[#E8DCC4]" />
+            </div>
+            <p className="text-xs font-mono text-[#D8C8A8]">Checking your account…</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#F3F3F3] text-[#111111] flex flex-col selection:bg-lime selection:text-black">
+    <div className="min-h-screen bg-[#12291D] text-[#F5F0E6] flex flex-col justify-between selection:bg-[#8B5CF6] selection:text-white">
       <CustomerNavbar />
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="mb-6 flex items-center justify-between">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* Header */}
+        <div className="pb-4 border-b border-[#3D5240] flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-lime shadow-[0_0_8px_#D8FF00]" />
-              <span className="font-mono text-xs uppercase tracking-widest text-neutral-600 font-semibold">
-                PAYMENTS & SETTLEMENT GATEWAY
+              <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+              <span className="text-xs font-mono uppercase tracking-wider text-[#D8C8A8]">
+                Payments
               </span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl uppercase font-bold text-black tracking-tight">
-              Transfer Funds
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F0E6] font-display">
+              Send a transfer
             </h1>
           </div>
           <Link
             href="/dashboard"
-            className="font-mono text-xs text-neutral-600 hover:text-black hover:underline"
+            className="px-3 py-1.5 rounded-lg bg-[#172F22] hover:bg-[#1F3D2B] border border-[#3D5240] text-xs font-mono text-[#D8C8A8] hover:text-[#F5F0E6] transition-colors"
           >
-            ← Back to Vault
+            &larr; Back to Overview
           </Link>
         </div>
 
-        {/* Sender Vault Balance Summary Pill */}
-        <div className="mb-6 p-4 rounded-2xl bg-white border border-neutral-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-black text-lime flex items-center justify-center font-bold">
-              <Lock className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-neutral-500 font-semibold">
-                Debited Account Vault
-              </div>
-              <div className="font-mono text-xs font-bold text-black">
-                {user?.username} ({user?.accountNumber || dashboard?.accountNumber || 'Primary'})
-              </div>
-            </div>
-          </div>
-          <div className="text-left sm:text-right">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-neutral-500 font-semibold">
-              Available Balance
-            </div>
-            <div className="font-display text-2xl font-bold text-black">
-              {formatCurrency(dashboard?.balance ?? 0)}
-            </div>
-          </div>
-        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Column: Transfer Input Form */}
+          <div className="lg:col-span-7">
+            <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] p-6 sm:p-8 backdrop-blur-xl shadow-xl space-y-6 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#8B5CF6] to-transparent" />
 
-        {/* Transfer Form Card */}
-        <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-sm p-6 sm:p-8">
-          {error && (
-            <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-mono flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleTransfer} className="space-y-6">
-            {/* Transaction Type */}
-            <div>
-              <label className="block font-mono text-xs uppercase tracking-wider text-neutral-700 font-semibold mb-2">
-                Operation Type
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {(['TRANSFER', 'PAYMENT', 'CASH_OUT', 'DEBIT', 'CASH_IN'] as TransactionType[]).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setTransactionType(type)}
-                    className={
-                      transactionType === type
-                        ? 'p-3 rounded-xl border-2 border-black bg-black text-lime font-mono text-xs font-semibold flex items-center justify-center transition-all'
-                        : 'p-3 rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 font-mono text-xs font-medium flex items-center justify-center transition-all'
-                    }
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Counterparty Account */}
-            {(transactionType === 'TRANSFER' || transactionType === 'PAYMENT') && (
-              <div>
-                <div className="flex justify-between items-center mb-1.5">
-                  <label className="block font-mono text-xs uppercase tracking-wider text-neutral-700 font-semibold">
-                    Recipient Account Number
-                  </label>
-                  <span className="font-mono text-[11px] text-neutral-500">Quick Demo Presets:</span>
+              {/* Available Balance Quick Display */}
+              <div className="p-4 rounded-xl bg-[#12291D] border border-[#3D5240] flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Wallet className="w-4 h-4 text-[#A78BFA]" />
+                <span className="text-xs text-[#D8C8A8]">Available balance</span>
                 </div>
+                <span className="font-display font-bold text-sm text-[#F5F0E6]">
+                  {dashboard ? formatCurrency(dashboard.balance) : '—'}
+                </span>
+              </div>
 
-                {/* Quick Presets for Hackathon Demos */}
-                <div className="flex flex-wrap gap-2 mb-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectRecipient('100000000002')}
-                    className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-mono text-[11px] border border-neutral-200 flex items-center gap-1 transition-colors"
-                  >
-                    <UserCheck className="w-3 h-3 text-neutral-600" />
-                    <span>Demo User (100000000002)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectRecipient('100000000001')}
-                    className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-mono text-[11px] border border-neutral-200 flex items-center gap-1 transition-colors"
-                  >
-                    <Shield className="w-3 h-3 text-neutral-600" />
-                    <span>Admin Corporate (100000000001)</span>
-                  </button>
+              {/* Error Alert */}
+              {error && (
+                <div className="p-3.5 rounded-xl bg-[#451B1D]/80 border border-[#7F2B30] text-[#FCA5A5] text-xs flex items-start gap-2.5 font-mono">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{error}</span>
                 </div>
-
-                <input
-                  type="text"
-                  value={receiverAccount}
-                  onChange={(e) => setReceiverAccount(e.target.value)}
-                  placeholder="e.g. 100000000002"
-                  required
-                  className="w-full px-4 py-3 rounded-xl bg-neutral-50 border border-neutral-200 text-black font-mono text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all"
-                />
-                <p className="mt-1 font-mono text-[11px] text-neutral-500">
-                  Target account must be an active registered SafePay ledger entry.
-                </p>
-              </div>
-            )}
-
-            {/* Transfer Amount */}
-            <div>
-              <div className="flex justify-between items-center mb-1.5">
-                <label className="block font-mono text-xs uppercase tracking-wider text-neutral-700 font-semibold">
-                  Amount (INR)
-                </label>
-                <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                  <span className="text-neutral-500">Presets:</span>
-                  {[500, 1000, 5000].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => handleSelectAmount(preset)}
-                      className="px-2 py-0.5 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border border-neutral-200"
-                    >
-                      ₹{preset}
-                    </button>
-                  ))}
-                  {dashboard?.balance && dashboard.balance > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => handleSelectAmount(dashboard.balance)}
-                      className="px-2 py-0.5 rounded bg-lime/20 hover:bg-lime/30 text-black font-semibold border border-lime/40"
-                      title="Trigger ML fraud detection via full balance drain"
-                    >
-                      Max (Drain)
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none font-mono text-sm font-bold text-neutral-600">
-                  ₹
-                </div>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                  required
-                  className="w-full pl-9 pr-4 py-3 rounded-xl bg-neutral-50 border border-neutral-200 text-black font-mono text-lg font-bold focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all"
-                />
-              </div>
-              <p className="mt-1 font-mono text-[11px] text-neutral-500">
-                Pessimistic concurrency lock verifies sender balance prior to debiting.
-              </p>
-            </div>
-
-            {/* Security Guarantee Notice */}
-            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-neutral-800">
-                <Lock className="w-3.5 h-3.5 text-black" />
-                <span>ATOMIC ACID & AI DEFENSE GUARANTEE</span>
-              </div>
-              <p className="text-xs text-neutral-600 leading-relaxed font-mono">
-                Transactions are protected by idempotent keys and evaluated synchronously by Weka Random Forest. If flagged as anomalous, funds are held in escrow for review rather than lost.
-              </p>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-4 rounded-xl bg-black text-lime hover:bg-neutral-800 disabled:opacity-50 font-mono text-xs uppercase tracking-wider font-bold transition-all shadow-md flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <span>EVALUATING FRAUD RISKS & EXECUTING...</span>
-              ) : (
-                <>
-                  <span>CONFIRM & EXECUTE TRANSFER</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
               )}
-            </button>
-          </form>
+
+              <form onSubmit={handleSubmit} className="space-y-5">
+                {/* Transfer Rail / Type Selector */}
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-[#D8C8A8] mb-2">
+                    Transfer Channel / Type
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'TRANSFER', label: 'Transfer' },
+                      { id: 'PAYMENT', label: 'Payment' },
+                      { id: 'CASH_OUT', label: 'Cash out' },
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setTransactionType(t.id as TransactionType)}
+                        className={`py-2 px-3 rounded-lg text-xs font-mono transition-all border ${
+                          transactionType === t.id
+                            ? 'bg-[#1F3D2B] border-[#E8DCC4] text-[#F5F0E6]'
+                            : 'bg-[#12291D] border-[#3D5240] text-[#D8C8A8] hover:border-[#5B715B]'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Recipient Account */}
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-[#D8C8A8] mb-1.5">
+                    Recipient account
+                  </label>
+                  <input
+                    type="text"
+                    value={receiverAccount}
+                    onChange={(e) => setReceiverAccount(e.target.value)}
+                    placeholder="Enter recipient account number"
+                    required
+                    className="w-full px-4 py-2.5 rounded-lg bg-[#12291D] border border-[#3D5240] text-[#F5F0E6] font-mono text-sm placeholder-[#A9AA9D] focus:outline-none focus:border-[#E8DCC4] transition-colors"
+                  />
+                </div>
+
+                {/* Amount Input with Fast Presets */}
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-[#D8C8A8] mb-1.5">
+                    Amount (INR)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-display text-base text-[#D8C8A8]">
+                      ₹
+                    </span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder="0.00"
+                      required
+                      className="w-full pl-8 pr-4 py-2.5 rounded-lg bg-[#12291D] border border-[#3D5240] text-[#F5F0E6] font-mono text-base font-bold placeholder-[#A9AA9D] focus:outline-none focus:border-[#E8DCC4] transition-colors"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 mt-2">
+                    {[250, 1000, 5000, 15000].map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => handlePresetAmount(val)}
+                        className="px-2.5 py-1 rounded bg-[#12291D] hover:bg-[#1F3D2B] border border-[#3D5240] text-[11px] font-mono text-[#D8C8A8] hover:text-[#F5F0E6] transition-colors"
+                      >
+                        +${val.toLocaleString()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Submit Action */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full mt-2 py-3.5 rounded-lg bg-[#E8DCC4] hover:bg-white text-[#12291D] font-semibold text-sm transition-all shadow-lg shadow-black/30 flex items-center justify-center gap-2 group disabled:opacity-50"
+                >
+                  {loading ? (
+                    <span className="inline-flex items-center gap-2 font-mono text-xs">
+                      <span className="w-3 h-3 rounded-full border-2 border-[#12291D] border-t-transparent animate-spin" />
+                      Submitting transfer…
+                    </span>
+                  ) : (
+                    <>
+                      <span>Send transfer</span>
+                      <ArrowRight className="w-4 h-4 text-[#12291D] group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Transfer review guidance */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="rounded-2xl bg-[#172F22]/80 border border-[#3D5240] p-6 space-y-4">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#34D399]" />
+                <h3 className="font-display font-bold text-sm text-[#F5F0E6]">
+                  Before you send
+                </h3>
+              </div>
+              <p className="text-xs text-[#D8C8A8] leading-relaxed">
+                Check the recipient and amount carefully. The transfer request is submitted to SafePay for processing, and its current status is shown in your activity.
+              </p>
+
+              <div className="space-y-3 border-t border-[#3D5240] pt-4 text-sm text-[#D8C8A8]">
+                <p className="flex items-start gap-3"><span className="font-mono text-xs text-[#8B5CF6]">01</span><span>Confirm the recipient account.</span></p>
+                <p className="flex items-start gap-3"><span className="font-mono text-xs text-[#8B5CF6]">02</span><span>Review the amount before submission.</span></p>
+                <p className="flex items-start gap-3"><span className="font-mono text-xs text-[#8B5CF6]">03</span><span>Check the resulting status in activity.</span></p>
+              </div>
+            </div>
+          </div>
         </div>
       </main>
 
-      {/* Result Outcome Modal */}
+      {/* Settlement Result Modal */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={
-          result?.status === 'APPROVED'
-            ? 'Transfer Settled & Approved'
-            : result?.status === 'PENDING_REVIEW'
-            ? 'Flagged for Fraud Review'
-            : 'Execution Declined'
-        }
-        description="Real-time transaction status from SafePay Core"
+        onClose={() => {
+          setIsModalOpen(false);
+          if (result?.success) {
+            router.push('/dashboard');
+          }
+        }}
+        title="Transfer details"
+        description="The response received for your transfer."
       >
         {result && (
-          <div className="space-y-4 font-mono text-xs">
-            {/* Status Header Banner */}
-            <div
-              className={`p-3.5 rounded-xl border flex items-center justify-between ${
-                result.status === 'APPROVED'
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                  : result.status === 'PENDING_REVIEW'
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                  : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {result.status === 'APPROVED' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
-                {result.status === 'PENDING_REVIEW' && <AlertTriangle className="w-4 h-4 text-amber-400" />}
-                {result.status !== 'APPROVED' && result.status !== 'PENDING_REVIEW' && (
-                  <AlertCircle className="w-4 h-4 text-rose-400" />
-                )}
-                <span className="font-semibold uppercase tracking-wider">
-                  {result.status === 'PENDING_REVIEW' ? 'Review Hold Active' : result.status}
-                </span>
+          <div className="space-y-4 text-xs font-mono">
+            <div className="p-4 rounded-xl bg-[#12291D] border border-[#3D5240] space-y-3">
+              <div className="flex items-center justify-between border-b border-[#3D5240] pb-2.5">
+                <span className="text-[#D8C8A8]">Reference Code</span>
+                <span className="font-bold text-[#F5F0E6]">TXN-{result.transactionId}</span>
               </div>
-              <StatusBadge status={result.status} />
-            </div>
-
-            <div className="space-y-2 text-neutral-300">
-              <div className="flex justify-between">
-                <span className="text-neutral-400">Transaction ID</span>
-                <span className="text-white font-semibold">#{result.transactionId || 'N/A'}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-[#D8C8A8]">Dispatched Amount</span>
+                <span className="text-base font-bold text-[#F5F0E6]">{formatCurrency(result.amount)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-neutral-400">Amount Transferred</span>
-                <span className="text-white font-semibold">{formatCurrency(result.amount)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-neutral-400">Operation Type</span>
-                <span className="text-lime">{result.transactionType}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-[#D8C8A8]">Clearance Status</span>
+                <StatusBadge status={result.status} />
               </div>
               {result.newBalance !== null && (
-                <div className="flex justify-between border-t border-white/10 pt-2">
-                  <span className="text-neutral-400">Updated Vault Balance</span>
-                  <span className="text-lime font-bold text-sm">
-                    {formatCurrency(result.newBalance)}
-                  </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#D8C8A8]">Updated Account Balance</span>
+                  <span className="font-bold text-[#34D399]">{formatCurrency(result.newBalance)}</span>
                 </div>
               )}
-              {result.riskAssessment && (
-                <div className="flex justify-between border-t border-white/10 pt-2">
-                  <span className="text-neutral-400">Risk Assessment</span>
-                  <span className="text-white font-semibold">{result.riskAssessment}</span>
-                </div>
-              )}
-              {result.fraudProbability !== null && (
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-neutral-400">ML Fraud Probability</span>
-                    <span className="text-lime font-semibold">
-                      {(result.fraudProbability * 100).toFixed(1)}%
-                    </span>
-                  </div>
-                  <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${
-                        result.fraudProbability > 0.5 ? 'bg-rose-500' : 'bg-lime'
-                      }`}
-                      style={{ width: `${Math.min(100, result.fraudProbability * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-              {result.detectionReason && (
-                <div className="p-3 rounded-lg bg-neutral-900 border border-white/10 text-neutral-300 mt-2">
-                  <span className="text-neutral-400 block mb-0.5 text-[11px] uppercase">Detection Rationale:</span>
-                  <span>{result.detectionReason}</span>
-                </div>
-              )}
+              <div className="flex items-center justify-between">
+                <span className="text-[#D8C8A8]">Settlement Timestamp</span>
+                <span className="text-[#A9AA9D]">{formatDate(result.transactionTime)}</span>
+              </div>
             </div>
 
-            <p className="text-neutral-400 leading-relaxed text-[11px] pt-1">
-              {result.message}
+            <p className="text-xs text-[#D8C8A8] leading-relaxed">
+              {result.message || 'Transaction executed and committed to SafePay private ledger.'}
             </p>
 
-            <div className="flex gap-3 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => {
                   setIsModalOpen(false);
                   router.push('/dashboard');
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-lime text-black font-semibold text-xs tracking-wider uppercase hover:bg-lime-hover transition-colors shadow-sm"
+                className="px-4 py-2 rounded-lg bg-[#E8DCC4] text-[#12291D] font-semibold text-xs hover:bg-white transition-all"
               >
-                Go to Dashboard
-              </button>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-neutral-800 text-white font-medium text-xs hover:bg-neutral-700 transition-colors"
-              >
-                New Transfer
+                Return to Dashboard
               </button>
             </div>
           </div>
         )}
       </Modal>
 
-      <footer className="py-6 border-t border-neutral-200 bg-white text-center font-mono text-xs text-neutral-500">
-        SafePay Banking Services · Protected by Real-Time Machine Learning & ACID Isolation
-      </footer>
+      <Footer />
     </div>
   );
 }

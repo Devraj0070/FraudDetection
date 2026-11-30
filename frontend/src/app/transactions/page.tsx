@@ -1,28 +1,27 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
-import { TransactionResponse, TransactionSummaryDto } from '@/lib/types';
+import { TransactionSummaryDto, TransactionResponse } from '@/lib/types';
 import { CustomerNavbar } from '@/components/layout/CustomerNavbar';
-import { Modal } from '@/components/ui/Modal';
+import { Footer } from '@/components/layout/Footer';
 import { StatusBadge } from '@/components/ui/Badge';
+import { Modal } from '@/components/ui/Modal';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import {
   History,
   Search,
   Filter,
   RefreshCw,
-  Eye,
+  ChevronRight,
   ArrowUpRight,
-  ShieldAlert,
-  Send,
-  X,
-  CreditCard,
-  CheckCircle2,
-  AlertTriangle,
+  ShieldCheck,
+  Download,
+  AlertCircle,
+  FileText,
 } from 'lucide-react';
 
 export default function TransactionsPage() {
@@ -34,7 +33,7 @@ export default function TransactionsPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
 
-  // Transaction details modal
+  // Detail Modal
   const [selectedTx, setSelectedTx] = useState<TransactionResponse | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -63,237 +62,225 @@ export default function TransactionsPage() {
     }
   }, [user, authLoading, router]);
 
-  const handleInspect = async (id: number) => {
-    setModalLoading(true);
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter((tx) => {
+      const matchesSearch =
+        searchTerm.trim() === '' ||
+        tx.id.toString().includes(searchTerm.trim()) ||
+        (tx.receiverAccount && tx.receiverAccount.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (tx.transactionType && tx.transactionType.toLowerCase().includes(searchTerm.toLowerCase()));
+
+      const matchesStatus =
+        statusFilter === 'ALL' ||
+        (statusFilter === 'APPROVED' && (tx.status === 'APPROVED' || tx.status === 'COMPLETED')) ||
+        (statusFilter === 'PENDING' && ['PENDING_REVIEW', 'PENDING', 'HOLD', 'ESCROW'].includes(tx.status.toUpperCase())) ||
+        (statusFilter === 'DECLINED' && ['DECLINED', 'REJECTED'].includes(tx.status.toUpperCase())) ||
+        (statusFilter === 'BLOCKED' && ['BLOCKED', 'RESTRICTED'].includes(tx.status.toUpperCase()));
+
+      const matchesType =
+        typeFilter === 'ALL' || tx.transactionType === typeFilter;
+
+      return matchesSearch && matchesStatus && matchesType;
+    });
+  }, [transactions, searchTerm, statusFilter, typeFilter]);
+
+  const handleOpenDetail = async (id: number) => {
     setIsModalOpen(true);
+    setModalLoading(true);
     try {
-      const details = await api.transactions.getById(id);
-      setSelectedTx(details);
-    } catch (err: any) {
-      console.warn('Failed to fetch details:', err);
-      // Fallback to basic summary if single get endpoint has different schema
-      const found = transactions.find((t) => t.id === id);
-      if (found) {
+      const res = await api.transactions.getById(id);
+      setSelectedTx(res);
+    } catch {
+      const fallback = transactions.find((t) => t.id === id);
+      if (fallback) {
         setSelectedTx({
           success: true,
-          message: 'Summary record',
-          transactionId: found.id,
-          amount: found.amount,
-          transactionType: found.transactionType,
-          status: found.status,
-          transactionTime: found.transactionTime,
+          message: 'Historical transaction receipt',
+          transactionId: fallback.id,
+          amount: fallback.amount,
+          transactionType: fallback.transactionType,
+          status: fallback.status,
+          transactionTime: fallback.transactionTime,
           detectionReason: null,
           riskAssessment: 'LOW',
           fraudProbability: null,
           newBalance: null,
         });
+      } else {
+        setSelectedTx(null);
       }
     } finally {
       setModalLoading(false);
     }
   };
 
-  // Filtered transactions
-  const filtered = useMemo(() => {
-    return transactions.filter((t) => {
-      const matchesSearch =
-        searchTerm === '' ||
-        t.id.toString().includes(searchTerm) ||
-        (t.accountNumber && t.accountNumber.toLowerCase().includes(searchTerm.toLowerCase()));
-
-      const matchesStatus =
-        statusFilter === 'ALL' || t.status.toUpperCase() === statusFilter.toUpperCase();
-
-      const matchesType =
-        typeFilter === 'ALL' || t.transactionType.toUpperCase() === typeFilter.toUpperCase();
-
-      return matchesSearch && matchesStatus && matchesType;
-    });
-  }, [transactions, searchTerm, statusFilter, typeFilter]);
-
-  // Summary statistics
-  const totalVolume = useMemo(
-    () => transactions.reduce((acc, t) => acc + (Number(t.amount) || 0), 0),
-    [transactions]
-  );
-  const approvedCount = useMemo(
-    () => transactions.filter((t) => t.status === 'APPROVED').length,
-    [transactions]
-  );
-  const pendingCount = useMemo(
-    () => transactions.filter((t) => t.status === 'PENDING_REVIEW').length,
-    [transactions]
-  );
-
-  const resetFilters = () => {
-    setSearchTerm('');
-    setStatusFilter('ALL');
-    setTypeFilter('ALL');
+  const handleExportCSV = () => {
+    if (!transactions.length) return;
+    const header = 'ID,Type,Counterparty,Amount,Status,Timestamp\n';
+    const rows = transactions
+      .map(
+        (t) =>
+          `${t.id},${t.transactionType},${t.receiverAccount || 'N/A'},${t.amount},${t.status},${t.transactionTime}`
+      )
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SafePay-Statement-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#12291D] text-[#F5F0E6] flex flex-col justify-between">
+        <CustomerNavbar />
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex items-center justify-center">
+          <div className="p-8 rounded-2xl bg-[#172F22]/90 border border-[#3D5240] text-center space-y-3">
+            <div className="w-8 h-8 rounded-lg bg-[#1F3D2B] border border-[#5B715B] flex items-center justify-center mx-auto animate-pulse">
+              <History className="w-4 h-4 text-[#E8DCC4]" />
+            </div>
+            <p className="text-xs font-mono text-[#D8C8A8]">Retrieving Verified Audit Ledger...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#F3F3F3] text-[#111111] flex flex-col selection:bg-lime selection:text-black">
+    <div className="min-h-screen bg-[#12291D] text-[#F5F0E6] flex flex-col justify-between selection:bg-[#8B5CF6] selection:text-white">
       <CustomerNavbar />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-[#3D5240]">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-black" />
-              <span className="font-mono text-xs uppercase tracking-widest text-neutral-600 font-semibold">
-                AUDIT LEDGER & RECONCILIATION
+              <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+              <span className="text-xs font-mono uppercase tracking-wider text-[#D8C8A8]">
+                Account activity
               </span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl uppercase font-bold text-black tracking-tight">
-              Transaction History
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F0E6] font-display">
+              Transaction history
             </h1>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={fetchHistory}
-              className="p-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 transition-colors shadow-sm"
-              title="Refresh ledger"
+              className="p-2.5 rounded-lg bg-[#172F22] hover:bg-[#1F3D2B] border border-[#3D5240] text-[#D8C8A8] hover:text-[#F5F0E6] transition-colors"
+              title="Refresh Ledger"
             >
-              <RefreshCw className={loading ? 'w-4 h-4 animate-spin text-black' : 'w-4 h-4'} />
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              onClick={handleExportCSV}
+              className="px-3.5 py-2 rounded-lg bg-[#172F22] hover:bg-[#1F3D2B] border border-[#3D5240] text-xs font-mono text-[#F5F0E6] flex items-center gap-2 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5 text-[#E8DCC4]" />
+              <span>Export CSV</span>
             </button>
             <Link
               href="/transfer"
-              className="px-4 py-2.5 rounded-xl bg-black text-lime font-mono text-xs uppercase font-semibold hover:bg-neutral-800 transition-all shadow-sm"
+              className="px-4 py-2 rounded-lg bg-[#E8DCC4] hover:bg-white text-[#12291D] text-xs font-semibold transition-all shadow-md"
             >
               New Transfer
             </Link>
           </div>
         </div>
 
-        {/* Quick Ledger Metrics Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl bg-white border border-neutral-200/80 shadow-sm font-mono text-xs">
-            <div className="text-neutral-500 text-[11px] uppercase mb-1">Total Lifetime Volume</div>
-            <div className="font-display text-2xl font-bold text-black">{formatCurrency(totalVolume)}</div>
-          </div>
-          <div className="p-4 rounded-xl bg-white border border-neutral-200/80 shadow-sm font-mono text-xs">
-            <div className="text-neutral-500 text-[11px] uppercase mb-1">Total Entries</div>
-            <div className="font-display text-2xl font-bold text-black">{transactions.length}</div>
-          </div>
-          <div className="p-4 rounded-xl bg-white border border-neutral-200/80 shadow-sm font-mono text-xs">
-            <div className="text-neutral-500 text-[11px] uppercase mb-1">Settled / Approved</div>
-            <div className="font-display text-2xl font-bold text-emerald-600">{approvedCount}</div>
-          </div>
-          <div className="p-4 rounded-xl bg-white border border-neutral-200/80 shadow-sm font-mono text-xs">
-            <div className="text-neutral-500 text-[11px] uppercase mb-1">Under AI Review</div>
-            <div className="font-display text-2xl font-bold text-amber-600">{pendingCount}</div>
-          </div>
-        </div>
-
-        {/* Filter Toolbar */}
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200/80 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        {/* Filter & Search Bar */}
+        <div className="p-4 rounded-2xl bg-[#172F22]/90 border border-[#3D5240] flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A9AA9D]" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by ID or Account number..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-black font-mono text-xs focus:outline-none focus:border-black transition-all"
+              placeholder="Search reference or account..."
+              className="w-full pl-10 pr-4 py-2 rounded-lg bg-[#12291D] border border-[#3D5240] text-xs text-[#F5F0E6] placeholder-[#A9AA9D] focus:outline-none focus:border-[#E8DCC4] transition-colors font-mono"
             />
-            {searchTerm && (
-              <button
-                onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 font-mono text-xs text-neutral-600">
-              <Filter className="w-3.5 h-3.5 text-neutral-500" />
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-2 text-xs font-mono text-[#D8C8A8]">
               <span>Status:</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-lg bg-neutral-50 border border-neutral-200 text-black font-mono text-xs focus:outline-none focus:border-black"
+                className="px-2.5 py-1.5 rounded-lg bg-[#12291D] border border-[#3D5240] text-xs text-[#F5F0E6] focus:outline-none font-mono"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="APPROVED">Approved</option>
-                <option value="PENDING_REVIEW">Pending Review</option>
+                <option value="PENDING">Pending</option>
                 <option value="DECLINED">Declined</option>
                 <option value="BLOCKED">Blocked</option>
               </select>
             </div>
 
-            <div className="flex items-center gap-2 font-mono text-xs text-neutral-600">
+            <div className="flex items-center gap-2 text-xs font-mono text-[#D8C8A8]">
               <span>Type:</span>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-lg bg-neutral-50 border border-neutral-200 text-black font-mono text-xs focus:outline-none focus:border-black"
+                className="px-2.5 py-1.5 rounded-lg bg-[#12291D] border border-[#3D5240] text-xs text-[#F5F0E6] focus:outline-none font-mono"
               >
                 <option value="ALL">All Types</option>
                 <option value="TRANSFER">Transfer</option>
                 <option value="PAYMENT">Payment</option>
-                <option value="CASH_OUT">Cash Out</option>
-                <option value="CASH_IN">Cash In</option>
-                <option value="DEBIT">Debit</option>
+                <option value="CASH_OUT">Payout</option>
               </select>
             </div>
-
-            {(searchTerm || statusFilter !== 'ALL' || typeFilter !== 'ALL') && (
-              <button
-                onClick={resetFilters}
-                className="px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-mono text-xs transition-colors"
-              >
-                Reset
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Ledger Table Card */}
-        <div className="bg-white rounded-2xl border border-neutral-200/80 shadow-sm overflow-hidden">
-          {filtered.length > 0 ? (
+        {/* Ledger Table */}
+        <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] p-6 shadow-xl space-y-4">
+          {loading ? (
+            <div className="py-14 text-center text-xs font-mono text-[#D8C8A8]">
+              Loading transactions…
+            </div>
+          ) : filteredTransactions.length === 0 ? (
+            <div className="py-14 text-center space-y-2">
+              <FileText className="w-8 h-8 text-[#A9AA9D] mx-auto" />
+              <p className="text-xs font-mono text-[#D8C8A8]">No transaction entries matched your criteria.</p>
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left font-mono text-xs">
+              <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="bg-neutral-50 text-neutral-500 uppercase tracking-wider text-[11px] border-b border-neutral-100">
-                    <th className="py-3 px-6">ID</th>
-                    <th className="py-3 px-6">Timestamp</th>
-                    <th className="py-3 px-6">Type</th>
-                    <th className="py-3 px-6">Counterparty</th>
-                    <th className="py-3 px-6 text-right">Amount</th>
-                    <th className="py-3 px-6 text-center">Status</th>
-                    <th className="py-3 px-6 text-right">Inspect</th>
+                  <tr className="border-b border-[#3D5240] text-[#D8C8A8] font-mono uppercase text-[10px]">
+                    <th className="pb-3 pl-2">Ref</th>
+                    <th className="pb-3">Type</th>
+                    <th className="pb-3">Recipient</th>
+                    <th className="pb-3">Date</th>
+                    <th className="pb-3 text-right">Amount</th>
+                    <th className="pb-3 text-center">Status</th>
+                    <th className="pb-3 text-right pr-2">Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-700">
-                  {filtered.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-neutral-50/70 transition-colors">
-                      <td className="py-3.5 px-6 font-semibold text-black">#{tx.id}</td>
-                      <td className="py-3.5 px-6 text-neutral-500">{formatDate(tx.transactionTime)}</td>
-                      <td className="py-3.5 px-6">
-                        <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 text-[10px] font-semibold">
-                          {tx.transactionType}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-6 text-neutral-600">
-                        {tx.accountNumber ? ('Acct: ' + tx.accountNumber) : '—'}
-                      </td>
-                      <td className="py-3.5 px-6 text-right font-semibold text-black">
+                <tbody className="divide-y divide-[#3D5240]/60">
+                  {filteredTransactions.map((tx) => (
+                    <tr key={tx.id} className="hover:bg-[#1F3D2B]/30 transition-colors">
+                      <td className="py-3.5 pl-2 font-bold text-[#F5F0E6]">TXN-{tx.id}</td>
+                      <td className="py-3.5 text-[#D8C8A8]">{tx.transactionType}</td>
+                      <td className="py-3.5 text-[#F5F0E6]">{tx.receiverAccount || tx.receiverAccountNumber || '—'}</td>
+                      <td className="py-3.5 text-[#A9AA9D]">{formatDate(tx.transactionTime)}</td>
+                      <td className="py-3.5 text-right font-bold text-[#F5F0E6]">
                         {formatCurrency(tx.amount)}
                       </td>
-                      <td className="py-3.5 px-6 text-center">
+                      <td className="py-3.5 text-center">
                         <StatusBadge status={tx.status} />
                       </td>
-                      <td className="py-3.5 px-6 text-right">
+                      <td className="py-3.5 text-right pr-2">
                         <button
-                          onClick={() => handleInspect(tx.id)}
-                          className="p-1.5 rounded-lg border border-neutral-200 hover:bg-black hover:text-lime hover:border-black text-neutral-600 transition-colors"
-                          title="Inspect ML vectors & details"
+                          onClick={() => handleOpenDetail(tx.id)}
+                          className="px-2.5 py-1 rounded bg-[#12291D] hover:bg-[#1F3D2B] border border-[#3D5240] text-[#F5F0E6] text-[11px] transition-colors"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          Details
                         </button>
                       </td>
                     </tr>
@@ -301,107 +288,64 @@ export default function TransactionsPage() {
                 </tbody>
               </table>
             </div>
-          ) : (
-            <div className="p-16 text-center font-mono text-xs text-neutral-400 space-y-3">
-              <div>No transactions match the selected filters.</div>
-              {(searchTerm || statusFilter !== 'ALL' || typeFilter !== 'ALL') ? (
-                <button
-                  onClick={resetFilters}
-                  className="px-4 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-semibold"
-                >
-                  Clear Active Filters
-                </button>
-              ) : (
-                <Link
-                  href="/transfer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-black text-lime font-bold uppercase text-[11px] shadow-sm hover:bg-neutral-800 transition-colors"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Execute a Transfer</span>
-                </Link>
-              )}
-            </div>
           )}
         </div>
       </main>
 
-      {/* Transaction Details Modal */}
+      {/* Transaction Detail Receipt Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={selectedTx ? ('Transaction #' + selectedTx.transactionId) : 'Transaction Details'}
-        description="Core immutable ledger record & ML evaluation metrics"
+        title="Transaction details"
+        description="Details returned for this transaction."
       >
         {modalLoading ? (
-          <div className="p-8 text-center font-mono text-xs text-neutral-400 flex flex-col items-center gap-2">
-            <RefreshCw className="w-5 h-5 animate-spin text-lime" />
-            <span>Fetching telemetry...</span>
+          <div className="py-8 text-center text-xs font-mono text-[#D8C8A8]">
+            Loading transaction details…
           </div>
         ) : selectedTx ? (
-          <div className="space-y-4 font-mono text-xs">
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/10">
-              <span className="text-neutral-400">Execution Status</span>
-              <StatusBadge status={selectedTx.status} />
+          <div className="space-y-4 text-xs font-mono">
+            <div className="p-4 rounded-xl bg-[#12291D] border border-[#3D5240] space-y-3">
+              <div className="flex items-center justify-between border-b border-[#3D5240] pb-2.5">
+                <span className="text-[#D8C8A8]">Reference Code</span>
+                <span className="font-bold text-[#F5F0E6]">TXN-{selectedTx.transactionId}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#D8C8A8]">Amount</span>
+                <span className="text-base font-bold text-[#F5F0E6]">{formatCurrency(selectedTx.amount)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#D8C8A8]">Type</span>
+                <span className="text-[#F5F0E6]">{selectedTx.transactionType}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#D8C8A8]">Status</span>
+                <StatusBadge status={selectedTx.status} />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#D8C8A8]">Date</span>
+                <span className="text-[#A9AA9D]">{formatDate(selectedTx.transactionTime)}</span>
+              </div>
             </div>
 
-            <div className="space-y-2 text-neutral-300">
-              <div className="flex justify-between">
-                <span className="text-neutral-400">Recorded Amount</span>
-                <span className="text-white font-bold">{formatCurrency(selectedTx.amount)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-neutral-400">Transaction Type</span>
-                <span className="text-lime">{selectedTx.transactionType}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-neutral-400">Timestamp</span>
-                <span className="text-white">{formatDate(selectedTx.transactionTime)}</span>
-              </div>
-              {selectedTx.riskAssessment && (
-                <div className="flex justify-between border-t border-white/10 pt-2">
-                  <span className="text-neutral-400">Risk Assessment</span>
-                  <span className="text-white font-semibold">{selectedTx.riskAssessment}</span>
-                </div>
-              )}
-              {selectedTx.fraudProbability !== null && (
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-neutral-400">Fraud Probability Score</span>
-                    <span className="text-lime font-semibold">
-                      {(selectedTx.fraudProbability * 100).toFixed(1)}%
-                    </span>
-                  </div>
-                  <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${
-                        selectedTx.fraudProbability > 0.5 ? 'bg-rose-500' : 'bg-lime'
-                      }`}
-                      style={{ width: `${Math.min(100, selectedTx.fraudProbability * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-              {selectedTx.detectionReason && (
-                <div className="p-3 rounded-lg bg-neutral-900 border border-white/10 text-neutral-300">
-                  <span className="text-neutral-400 block mb-0.5 text-[11px] uppercase">Detection Rationale:</span>
-                  <span>{selectedTx.detectionReason}</span>
-                </div>
-              )}
+            <div className="p-3 rounded-lg bg-[#172F22] border border-[#3D5240] flex items-center gap-2.5 text-[11px] text-[#D8C8A8]">
+              <ShieldCheck className="w-4 h-4 text-[#34D399] shrink-0" />
+              <span>Transaction details shown here were returned by SafePay.</span>
             </div>
 
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="w-full mt-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-mono text-xs tracking-wider uppercase transition-colors"
-            >
-              Close Ledger Record
-            </button>
+            <div className="flex justify-end pt-2">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="px-4 py-2 rounded-lg bg-[#E8DCC4] text-[#12291D] font-semibold text-xs hover:bg-white transition-all"
+              >
+                Close
+              </button>
+            </div>
           </div>
         ) : null}
       </Modal>
 
-      <footer className="py-6 border-t border-neutral-200 bg-white text-center font-mono text-xs text-neutral-500">
-        SafePay Banking Services · Protected by Real-Time Machine Learning & ACID Isolation
-      </footer>
+      <Footer />
     </div>
   );
 }

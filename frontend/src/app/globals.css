@@ -1,76 +1,107 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg-dark: #080808;
-  --lime: #D8FF00;
-  --lime-hover: #C2E600;
-  --lime-glow: rgba(216, 255, 0, 0.25);
+  color-scheme: dark;
+  --font-jetbrains-mono: 'JetBrains Mono', 'Cascadia Code', monospace;
+  --font-syne: 'Syne', 'Manrope', sans-serif;
+  --font-manrope: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --forest-green: #1F3D2B;
+  --forest-deep: #12291D;
+  --forest-dark: #172F22;
+  --sand-beige: #E8DCC4;
+  --sand-light: #F5F0E6;
+  --electric-purple: #8B5CF6;
+  --purple-bright: #A78BFA;
+  --charcoal: #20231F;
+  --muted-text: #A9AA9D;
+
+  --bg-primary: #12291D;
+  --bg-card: #172F22;
+  --bg-elevated: #1F3D2B;
+  --border-subtle: rgba(232, 220, 196, 0.12);
+  --border-strong: rgba(232, 220, 196, 0.28);
+  --text-primary: #F5F0E6;
+  --text-secondary: #D8C8A8;
+  --text-muted: #A9AA9D;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html, body {
   margin: 0;
-  padding: 0;
-  background-color: #080808;
-  color: #FFFFFF;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  overflow-x: hidden;
+  min-height: 100%;
+  background: var(--forest-deep);
+  color: var(--sand-light);
+  font-family: var(--font-manrope), sans-serif;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+body { font-size: 14px; }
+h1, h2, h3, h4, .font-display, .font-editorial {
+  font-family: var(--font-syne), var(--font-manrope), sans-serif;
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
 }
-::-webkit-scrollbar-track {
-  background: #080808;
+.font-mono, .tabular-nums { font-family: var(--font-jetbrains-mono), monospace; font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+a { -webkit-tap-highlight-color: transparent; }
+::selection { background: rgba(139, 92, 246, 0.75); color: #fff; }
+:focus-visible { outline: 2px solid #B7A1E8; outline-offset: 3px; }
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: var(--forest-deep); }
+::-webkit-scrollbar-thumb { border-radius: 999px; background: #35533D; }
+::-webkit-scrollbar-thumb:hover { background: #587157; }
+
+.banking-btn-primary {
+  background: var(--sand-beige);
+  color: var(--forest-deep);
+  font-weight: 700;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
-::-webkit-scrollbar-thumb {
-  background: #222222;
-  border-radius: 3px;
+.banking-btn-primary:hover { background: var(--sand-light); transform: translateY(-1px); }
+.banking-btn-secondary {
+  background: rgba(31, 61, 43, 0.45);
+  color: var(--sand-light);
+  border: 1px solid var(--border-strong);
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #D8FF00;
+.banking-btn-secondary:hover { background: var(--forest-green); border-color: var(--sand-beige); }
+
+.banking-card {
+  background-color: rgba(23, 47, 34, 0.9);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+}
+.banking-card-sand {
+  background-color: rgba(232, 220, 196, 0.06);
+  border: 1px solid rgba(232, 220, 196, 0.16);
+  border-radius: 16px;
+}
+.banking-badge-purple {
+  background-color: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  color: #D8C7FF;
+}
+.banking-badge-sand {
+  background-color: rgba(232, 220, 196, 0.1);
+  border: 1px solid rgba(232, 220, 196, 0.24);
+  color: var(--sand-beige);
+}
+.architectural-grid {
+  background-image: linear-gradient(to right, rgba(232, 220, 196, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(232, 220, 196, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
 }
 
-.font-display {
-  font-family: 'Oswald', 'Impact', sans-serif;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-.font-mono {
-  font-family: 'JetBrains Mono', monospace;
-  font-feature-settings: 'tnum' on, 'zero' on;
-}
-
-/* Glow effects */
-.lime-glow {
-  box-shadow: 0 0 30px rgba(216, 255, 0, 0.2);
-}
-
-.lime-border-glow {
-  border-color: #D8FF00;
-  box-shadow: 0 0 15px rgba(216, 255, 0, 0.15);
-}
-
-/* Glassmorphism */
-.glass-card {
-  background: rgba(22, 22, 22, 0.75);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.glass-card-light {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

@@ -74,23 +74,23 @@ public class AdminMonitoringPanel extends JPanel {
     public static final String STATE_ERROR = "STATE_ERROR";
 
     // Design Tokens matching SafePay Dashboard
-    public static final Color COLOR_PURPLE_PRIMARY = new Color(216, 255, 0); // #D8FF00 Electric Lime
-    public static final Color COLOR_PURPLE_LIGHT = new Color(216, 255, 0, 100);
-    public static final Color COLOR_PURPLE_PILL = new Color(216, 255, 0, 35);
-    public static final Color COLOR_HERO_BG = new Color(22, 22, 22);
-    public static final Color COLOR_BORDER_SUBTLE = new Color(36, 36, 36);
-    public static final Color COLOR_TEXT_MAIN = Color.WHITE;
-    public static final Color COLOR_TEXT_SUBTLE = new Color(156, 163, 175);
-    public static final Color COLOR_INPUT_BG = new Color(17, 17, 17);
+    public static final Color COLOR_PURPLE_PRIMARY = DashboardFrame.COLOR_PURPLE_PRIMARY;
+    public static final Color COLOR_PURPLE_LIGHT = new Color(139, 92, 246, 50);
+    public static final Color COLOR_PURPLE_PILL = new Color(139, 92, 246, 24);
+    public static final Color COLOR_HERO_BG = DashboardFrame.COLOR_CARD_SURFACE;
+    public static final Color COLOR_BORDER_SUBTLE = DashboardFrame.COLOR_CARD_BORDER;
+    public static final Color COLOR_TEXT_MAIN = DashboardFrame.COLOR_TEXT_WHITE;
+    public static final Color COLOR_TEXT_SUBTLE = DashboardFrame.COLOR_TEXT_MUTED;
+    public static final Color COLOR_INPUT_BG = DashboardFrame.COLOR_SURFACE_DARK;
 
-    public static final Color COLOR_SEVERITY_HIGH = new Color(220, 38, 38);   // #DC2626
-    public static final Color COLOR_SEVERITY_MED = new Color(217, 119, 6);    // #D97706
-    public static final Color COLOR_SEVERITY_LOW = new Color(37, 99, 235);    // #2563EB
+    public static final Color COLOR_SEVERITY_HIGH = new Color(244, 63, 94);   // #DC2626
+    public static final Color COLOR_SEVERITY_MED = new Color(245, 158, 11);    // #D97706
+    public static final Color COLOR_SEVERITY_LOW = new Color(16, 185, 129);    // #2563EB
 
-    public static final Color COLOR_STATUS_OPEN = new Color(147, 51, 234);    // #9333EA
-    public static final Color COLOR_STATUS_REVIEWED = new Color(2, 132, 199);  // #0284C7
-    public static final Color COLOR_STATUS_RESOLVED = new Color(22, 163, 74); // #16A34A
-    public static final Color COLOR_STATUS_PENDING = new Color(124, 58, 237);  // #7C3AED
+    public static final Color COLOR_STATUS_OPEN = new Color(244, 63, 94);    // #9333EA
+    public static final Color COLOR_STATUS_REVIEWED = new Color(59, 130, 246);  // #0284C7
+    public static final Color COLOR_STATUS_RESOLVED = new Color(16, 185, 129); // #16A34A
+    public static final Color COLOR_STATUS_PENDING = new Color(245, 158, 11);  // #7C3AED
 
     private final SafePayApiClient apiClient;
     private final Runnable onNavigateToDashboard;
@@ -196,6 +196,7 @@ public class AdminMonitoringPanel extends JPanel {
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        scrollPane.getVerticalScrollBar().setUI(new BaseAppFrame.DarkScrollBarUI());
 
         add(scrollPane, BorderLayout.CENTER);
     }
@@ -261,7 +262,7 @@ public class AdminMonitoringPanel extends JPanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
         actions.setOpaque(false);
 
-        btnRefresh = new JButton("⟳ Refresh Feed") {
+        btnRefresh = new JButton("Refresh Feed") {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -276,7 +277,7 @@ public class AdminMonitoringPanel extends JPanel {
             }
         };
         btnRefresh.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnRefresh.setForeground(COLOR_PURPLE_PRIMARY);
+        btnRefresh.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         btnRefresh.setContentAreaFilled(false);
         btnRefresh.setBorderPainted(false);
         btnRefresh.setFocusPainted(false);
@@ -362,8 +363,8 @@ public class AdminMonitoringPanel extends JPanel {
         JPanel tabRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         tabRow.setOpaque(false);
 
-        btnTabAlerts = createViewTabButton("🚨 Surveillance Alerts (0)", true);
-        btnTabPending = createViewTabButton("⏳ Pending Reviews (0)", false);
+        btnTabAlerts = createViewTabButton("Surveillance Alerts (0)", true);
+        btnTabPending = createViewTabButton("Pending Reviews (0)", false);
 
         btnTabAlerts.addActionListener(e -> setActiveView(false));
         btnTabPending.addActionListener(e -> setActiveView(true));
@@ -385,8 +386,23 @@ public class AdminMonitoringPanel extends JPanel {
         JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
         filterRow.setOpaque(false);
 
-        txtSearch = new JTextField();
+        txtSearch = new JTextField(15) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (getText().isEmpty() && !isFocusOwner()) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setColor(new Color(169, 170, 157));
+                    g2.setFont(getFont());
+                    g2.drawString("Filter by ID, Anomaly...", 8, 20);
+                    g2.dispose();
+                }
+            }
+        };
         txtSearch.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        txtSearch.setForeground(COLOR_TEXT_MAIN);
+        txtSearch.setCaretColor(COLOR_TEXT_MAIN);
         txtSearch.setBackground(COLOR_INPUT_BG);
         txtSearch.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(COLOR_BORDER_SUBTLE, 1),
@@ -417,9 +433,10 @@ public class AdminMonitoringPanel extends JPanel {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(COLOR_PURPLE_PRIMARY);
+                boolean hover = getModel().isRollover();
+                g2.setColor(hover ? DashboardFrame.COLOR_LIME_HOVER : DashboardFrame.COLOR_LIME_PRIMARY);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-                g2.setColor(Color.WHITE);
+                g2.setColor(new Color(18, 41, 29));
                 g2.setFont(getFont());
                 int sw = g2.getFontMetrics().stringWidth(getText());
                 int sh = g2.getFontMetrics().getAscent();
@@ -503,7 +520,7 @@ public class AdminMonitoringPanel extends JPanel {
             }
         };
         btnSearchPending.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnSearchPending.setForeground(Color.WHITE);
+        btnSearchPending.setForeground(new Color(18, 41, 29));
         btnSearchPending.setPreferredSize(new Dimension(75, 30));
         btnSearchPending.setContentAreaFilled(false);
         btnSearchPending.setBorderPainted(false);
@@ -547,8 +564,8 @@ public class AdminMonitoringPanel extends JPanel {
     private JButton createViewTabButton(String text, boolean active) {
         JButton btn = new JButton(text);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btn.setForeground(active ? Color.WHITE : COLOR_TEXT_SUBTLE);
-        btn.setBackground(active ? COLOR_PURPLE_PRIMARY : COLOR_INPUT_BG);
+        btn.setForeground(active ? DashboardFrame.COLOR_TEXT_WHITE : COLOR_TEXT_SUBTLE);
+        btn.setBackground(active ? DashboardFrame.COLOR_PURPLE_DEEP : COLOR_INPUT_BG);
         btn.setPreferredSize(new Dimension(190, 32));
         btn.setContentAreaFilled(false);
         btn.setBorderPainted(false);
@@ -577,16 +594,16 @@ public class AdminMonitoringPanel extends JPanel {
         if (showPending) {
             tableViewsCardLayout.show(tableViewsContainer, "VIEW_PENDING");
             filterControlsLayout.show(filterControlsContainer, "FILTERS_PENDING");
-            btnTabPending.setBackground(COLOR_PURPLE_PRIMARY);
-            btnTabPending.setForeground(Color.WHITE);
+            btnTabPending.setBackground(DashboardFrame.COLOR_PURPLE_DEEP);
+            btnTabPending.setForeground(DashboardFrame.COLOR_TEXT_WHITE);
             btnTabAlerts.setBackground(COLOR_INPUT_BG);
             btnTabAlerts.setForeground(COLOR_TEXT_SUBTLE);
             updatePendingTable();
         } else {
             tableViewsCardLayout.show(tableViewsContainer, "VIEW_ALERTS");
             filterControlsLayout.show(filterControlsContainer, "FILTERS_ALERTS");
-            btnTabAlerts.setBackground(COLOR_PURPLE_PRIMARY);
-            btnTabAlerts.setForeground(Color.WHITE);
+            btnTabAlerts.setBackground(DashboardFrame.COLOR_PURPLE_DEEP);
+            btnTabAlerts.setForeground(DashboardFrame.COLOR_TEXT_WHITE);
             btnTabPending.setBackground(COLOR_INPUT_BG);
             btnTabPending.setForeground(COLOR_TEXT_SUBTLE);
             applyFilters();
@@ -623,7 +640,8 @@ public class AdminMonitoringPanel extends JPanel {
         lblSection.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblSection.setForeground(COLOR_TEXT_MAIN);
 
-        JLabel lblHint = new JLabel("Double-click any alert row to view investigation and transaction details");
+        JLabel lblHint = new JLabel("Double-click row for details");
+        lblHint.setPreferredSize(new Dimension(250, 20));
         lblHint.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblHint.setForeground(COLOR_TEXT_SUBTLE);
 
@@ -637,8 +655,10 @@ public class AdminMonitoringPanel extends JPanel {
         alertsTable.setShowGrid(false);
         alertsTable.setIntercellSpacing(new Dimension(0, 0));
         alertsTable.setFillsViewportHeight(true);
-        alertsTable.setBackground(Color.WHITE);
-        alertsTable.setSelectionBackground(new Color(243, 232, 255));
+        alertsTable.setBackground(new Color(31, 61, 43));
+        alertsTable.setForeground(new Color(245, 240, 230));
+        alertsTable.setSelectionBackground(new Color(61, 82, 64));
+        alertsTable.setSelectionForeground(Color.WHITE);
         alertsTable.setSelectionForeground(COLOR_TEXT_MAIN);
         alertsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         alertsTable.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
@@ -646,25 +666,39 @@ public class AdminMonitoringPanel extends JPanel {
         JTableHeader th = alertsTable.getTableHeader();
         th.setFont(new Font("Segoe UI", Font.BOLD, 11));
         th.setForeground(COLOR_TEXT_SUBTLE);
-        th.setBackground(new Color(248, 250, 252));
+        th.setBackground(new Color(23, 47, 34));
+        th.setForeground(new Color(169, 170, 157));
+        th.setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
+                JLabel l = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+                l.setFont(new Font("Segoe UI", Font.BOLD, 11));
+                l.setForeground(new Color(169, 170, 157));
+                l.setBackground(new Color(23, 47, 34));
+                l.setOpaque(true);
+                l.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(61, 82, 64)));
+                return l;
+            }
+        });
         th.setPreferredSize(new Dimension(0, 32));
         th.setReorderingAllowed(false);
 
         alertsTable.getColumnModel().getColumn(0).setPreferredWidth(60);  // ID
-        alertsTable.getColumnModel().getColumn(1).setPreferredWidth(170); // Anomaly Type
+        alertsTable.getColumnModel().getColumn(1).setPreferredWidth(240); // Anomaly Type (No truncation)
+        alertsTable.getColumnModel().getColumn(1).setMinWidth(210);
         alertsTable.getColumnModel().getColumn(2).setPreferredWidth(90);  // Severity
         alertsTable.getColumnModel().getColumn(3).setPreferredWidth(90);  // Status
         alertsTable.getColumnModel().getColumn(4).setPreferredWidth(140); // Created At
-        alertsTable.getColumnModel().getColumn(5).setPreferredWidth(70);  // Txn ID
+        alertsTable.getColumnModel().getColumn(5).setPreferredWidth(60);  // Txn ID
         alertsTable.getColumnModel().getColumn(6).setPreferredWidth(110); // Amount
-        alertsTable.getColumnModel().getColumn(7).setPreferredWidth(90);  // Txn Status
+        alertsTable.getColumnModel().getColumn(7).setPreferredWidth(125); // Txn Status (No truncation)
 
         alertsTable.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
                 l.setFont(new Font("Segoe UI", Font.BOLD, 11));
-                l.setForeground(COLOR_PURPLE_PRIMARY);
+                l.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
                 l.setHorizontalAlignment(SwingConstants.CENTER);
                 return l;
             }
@@ -736,7 +770,8 @@ public class AdminMonitoringPanel extends JPanel {
         lblSection.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblSection.setForeground(COLOR_TEXT_MAIN);
 
-        JLabel lblHint = new JLabel("Double-click row or click 'Review & Decide' to approve or reject transactions");
+        JLabel lblHint = new JLabel("Double-click row for details  ");
+        lblHint.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 16));
         lblHint.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblHint.setForeground(COLOR_TEXT_SUBTLE);
 
@@ -750,8 +785,10 @@ public class AdminMonitoringPanel extends JPanel {
         pendingTable.setShowGrid(false);
         pendingTable.setIntercellSpacing(new Dimension(0, 0));
         pendingTable.setFillsViewportHeight(true);
-        pendingTable.setBackground(Color.WHITE);
-        pendingTable.setSelectionBackground(new Color(243, 232, 255));
+        pendingTable.setBackground(new Color(31, 61, 43));
+        pendingTable.setForeground(new Color(245, 240, 230));
+        pendingTable.setSelectionBackground(new Color(61, 82, 64));
+        pendingTable.setSelectionForeground(Color.WHITE);
         pendingTable.setSelectionForeground(COLOR_TEXT_MAIN);
         pendingTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         pendingTable.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
@@ -759,7 +796,20 @@ public class AdminMonitoringPanel extends JPanel {
         JTableHeader th = pendingTable.getTableHeader();
         th.setFont(new Font("Segoe UI", Font.BOLD, 11));
         th.setForeground(COLOR_TEXT_SUBTLE);
-        th.setBackground(new Color(248, 250, 252));
+        th.setBackground(new Color(23, 47, 34));
+        th.setForeground(new Color(169, 170, 157));
+        th.setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
+                JLabel l = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+                l.setFont(new Font("Segoe UI", Font.BOLD, 11));
+                l.setForeground(new Color(169, 170, 157));
+                l.setBackground(new Color(23, 47, 34));
+                l.setOpaque(true);
+                l.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(61, 82, 64)));
+                return l;
+            }
+        });
         th.setPreferredSize(new Dimension(0, 32));
         th.setReorderingAllowed(false);
 
@@ -776,7 +826,7 @@ public class AdminMonitoringPanel extends JPanel {
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
                 l.setFont(new Font("Segoe UI", Font.BOLD, 11));
-                l.setForeground(COLOR_PURPLE_PRIMARY);
+                l.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
                 l.setHorizontalAlignment(SwingConstants.CENTER);
                 return l;
             }
@@ -820,7 +870,7 @@ public class AdminMonitoringPanel extends JPanel {
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
                 l.setFont(new Font("Segoe UI", Font.BOLD, 11));
-                l.setForeground(COLOR_PURPLE_PRIMARY);
+                l.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
                 l.setHorizontalAlignment(SwingConstants.CENTER);
                 return l;
             }
@@ -860,7 +910,7 @@ public class AdminMonitoringPanel extends JPanel {
                 setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
                 if (isSelected) {
                     setBackground(COLOR_PURPLE_PILL);
-                    setForeground(COLOR_PURPLE_PRIMARY);
+                    setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
                 } else {
                     setBackground(Color.WHITE);
                     setForeground(COLOR_TEXT_MAIN);
@@ -885,7 +935,7 @@ public class AdminMonitoringPanel extends JPanel {
 
         JProgressBar progress = new JProgressBar();
         progress.setIndeterminate(true);
-        progress.setForeground(COLOR_PURPLE_PRIMARY);
+        progress.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         progress.setMaximumSize(new Dimension(180, 8));
         progress.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -913,7 +963,7 @@ public class AdminMonitoringPanel extends JPanel {
         inner.setLayout(new BoxLayout(inner, BoxLayout.Y_AXIS));
         inner.setOpaque(false);
 
-        JLabel lblIcon = new JLabel("✓");
+        JLabel lblIcon = new JLabel("STATUS NORMAL");
         lblIcon.setFont(new Font("Segoe UI", Font.BOLD, 42));
         lblIcon.setForeground(COLOR_STATUS_RESOLVED);
         lblIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -944,7 +994,7 @@ public class AdminMonitoringPanel extends JPanel {
             }
         };
         btnReset.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnReset.setForeground(COLOR_PURPLE_PRIMARY);
+        btnReset.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         btnReset.setPreferredSize(new Dimension(110, 32));
         btnReset.setMaximumSize(new Dimension(110, 32));
         btnReset.setContentAreaFilled(false);
@@ -984,7 +1034,7 @@ public class AdminMonitoringPanel extends JPanel {
         inner.setLayout(new BoxLayout(inner, BoxLayout.Y_AXIS));
         inner.setOpaque(false);
 
-        JLabel lblIcon = new JLabel("🔒");
+        JLabel lblIcon = new JLabel("ACCESS RESTRICTED");
         lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 40));
         lblIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -1058,7 +1108,7 @@ public class AdminMonitoringPanel extends JPanel {
         inner.setLayout(new BoxLayout(inner, BoxLayout.Y_AXIS));
         inner.setOpaque(false);
 
-        JLabel lblIcon = new JLabel("⚠️");
+        JLabel lblIcon = new JLabel("ALERT NOTICE");
         lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 36));
         lblIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -1245,7 +1295,7 @@ public class AdminMonitoringPanel extends JPanel {
         if (lblHighSeverityCount != null) lblHighSeverityCount.setText(String.valueOf(high));
         if (lblMedSeverityCount != null) lblMedSeverityCount.setText(String.valueOf(med));
         if (lblOpenCount != null) lblOpenCount.setText(String.valueOf(open));
-        if (btnTabAlerts != null) btnTabAlerts.setText("🚨 Surveillance Alerts (" + total + ")");
+        if (btnTabAlerts != null) btnTabAlerts.setText("Surveillance Alerts (" + total + ")");
     }
 
     public void updatePendingTable() {
@@ -1274,7 +1324,7 @@ public class AdminMonitoringPanel extends JPanel {
         }
 
         if (btnTabPending != null) {
-            btnTabPending.setText("⏳ Pending Reviews (" + rawPendingList.size() + ")");
+            btnTabPending.setText("Pending Reviews (" + rawPendingList.size() + ")");
         }
 
         if (isPendingViewActive) {
@@ -1308,7 +1358,7 @@ public class AdminMonitoringPanel extends JPanel {
         loadingPanel.setBackground(Color.WHITE);
         JLabel lblLoading = new JLabel("Retrieving transaction investigation records...", SwingConstants.CENTER);
         lblLoading.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblLoading.setForeground(COLOR_PURPLE_PRIMARY);
+        lblLoading.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         loadingPanel.add(lblLoading, BorderLayout.CENTER);
         dialog.add(loadingPanel, BorderLayout.CENTER);
 
@@ -1368,7 +1418,7 @@ public class AdminMonitoringPanel extends JPanel {
             }
         };
         lblBadge.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        lblBadge.setForeground(COLOR_PURPLE_PRIMARY);
+        lblBadge.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         lblBadge.setPreferredSize(new Dimension(120, 24));
         lblBadge.setOpaque(false);
 
@@ -1380,9 +1430,9 @@ public class AdminMonitoringPanel extends JPanel {
         // Large Amount Display
         BigDecimal amt = txSummary.amount() != null ? txSummary.amount()
                 : (txDetails != null && txDetails.amount() != null ? txDetails.amount() : BigDecimal.ZERO);
-        JLabel lblAmount = new JLabel(String.format(Locale.US, "₹ %,.2f", amt));
+        JLabel lblAmount = new JLabel(String.format(Locale.US, "\u20B9 %,.2f", amt));
         lblAmount.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        lblAmount.setForeground(COLOR_PURPLE_PRIMARY);
+        lblAmount.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         root.add(lblAmount);
         root.add(Box.createVerticalStrut(14));
 
@@ -1407,7 +1457,7 @@ public class AdminMonitoringPanel extends JPanel {
         }
 
         if (txDetails != null && txDetails.newBalance() != null) {
-            root.add(createDetailRow("Account Balance", String.format(Locale.US, "₹ %,.2f", txDetails.newBalance())));
+            root.add(createDetailRow("Account Balance", String.format(Locale.US, "\u20B9 %,.2f", txDetails.newBalance())));
         }
 
         root.add(createDetailRow("Current Status", "PAUSED — Awaiting Manual Fraud Review"));
@@ -1433,11 +1483,11 @@ public class AdminMonitoringPanel extends JPanel {
         }
 
         if (linkedAlert != null) {
-            JLabel lblAlertHead = new JLabel("🚨 Linked Surveillance Alert #" + linkedAlert.id() + " (" + linkedAlert.severity() + " SEVERITY)");
+            JLabel lblAlertHead = new JLabel("Linked Surveillance Alert #" + linkedAlert.id() + " (" + linkedAlert.severity() + " SEVERITY)");
             lblAlertHead.setFont(new Font("Segoe UI", Font.BOLD, 12));
             lblAlertHead.setForeground(COLOR_SEVERITY_HIGH);
 
-            JLabel lblAnomaly = new JLabel("Anomaly Trigger: " + linkedAlert.alertType() + " • Status: " + linkedAlert.status());
+            JLabel lblAnomaly = new JLabel("Anomaly Trigger: " + linkedAlert.alertType() + " \u2022 Status: " + linkedAlert.status());
             lblAnomaly.setFont(new Font("Segoe UI", Font.PLAIN, 11));
             lblAnomaly.setForeground(COLOR_TEXT_MAIN);
 
@@ -1451,9 +1501,9 @@ public class AdminMonitoringPanel extends JPanel {
             alertCard.add(Box.createVerticalStrut(2));
             alertCard.add(lblTime);
         } else {
-            JLabel lblAssessmentHead = new JLabel("🛡️ Surveillance & Fraud Evaluation");
+            JLabel lblAssessmentHead = new JLabel("Surveillance & Fraud Evaluation");
             lblAssessmentHead.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            lblAssessmentHead.setForeground(COLOR_PURPLE_PRIMARY);
+            lblAssessmentHead.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
 
             String reason = (txDetails != null && txDetails.detectionReason() != null)
                     ? txDetails.detectionReason() : "Flagged for manual fraud review";
@@ -1510,11 +1560,11 @@ public class AdminMonitoringPanel extends JPanel {
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         btnRow.setOpaque(false);
 
-        JButton btnApprove = new JButton("✓ Approve & Settle");
+        JButton btnApprove = new JButton("Approve & Settle");
         btnApprove.setName("btnApproveTransaction");
         styleActionButton(btnApprove, COLOR_STATUS_RESOLVED);
 
-        JButton btnReject = new JButton("✕ Reject Transaction");
+        JButton btnReject = new JButton("Reject Transaction");
         btnReject.setName("btnRejectTransaction");
         styleActionButton(btnReject, COLOR_SEVERITY_HIGH);
 
@@ -1594,7 +1644,7 @@ public class AdminMonitoringPanel extends JPanel {
         if (inputComponent != null) inputComponent.setEnabled(false);
 
         if (lblFeedback != null) {
-            lblFeedback.setForeground(COLOR_PURPLE_PRIMARY);
+            lblFeedback.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
             lblFeedback.setText("Submitting " + (isApprove ? "approval" : "rejection") + " to backend...");
         }
 
@@ -1755,7 +1805,7 @@ public class AdminMonitoringPanel extends JPanel {
         // Anomaly Classification
         JLabel lblType = new JLabel(alert.alertType());
         lblType.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        lblType.setForeground(COLOR_PURPLE_PRIMARY);
+        lblType.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         root.add(lblType);
         root.add(Box.createVerticalStrut(16));
 
@@ -1765,7 +1815,7 @@ public class AdminMonitoringPanel extends JPanel {
         root.add(createDetailRow("Associated Txn ID", alert.transactionId() != null ? "#" + alert.transactionId() : "N/A"));
         root.add(createDetailRow("Transaction Type", alert.transactionType() != null ? alert.transactionType() : "N/A"));
         root.add(createDetailRow("Transaction Amount", alert.transactionAmount() != null
-                ? String.format(Locale.US, "₹ %,.2f", alert.transactionAmount()) : "—"));
+                ? String.format(Locale.US, "\u20B9 %,.2f", alert.transactionAmount()) : "—"));
         root.add(createDetailRow("Transaction Outcome", alert.transactionStatus() != null ? alert.transactionStatus() : "N/A"));
 
         root.add(Box.createVerticalStrut(16));
@@ -1781,7 +1831,7 @@ public class AdminMonitoringPanel extends JPanel {
 
         JLabel lblGuidanceTitle = new JLabel("Surveillance Protocol");
         lblGuidanceTitle.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblGuidanceTitle.setForeground(COLOR_PURPLE_PRIMARY);
+        lblGuidanceTitle.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
 
         JLabel lblGuidanceDesc = new JLabel("Verify transaction pattern velocity and historical customer profile baseline.");
         lblGuidanceDesc.setFont(new Font("Segoe UI", Font.PLAIN, 11));
@@ -1799,8 +1849,8 @@ public class AdminMonitoringPanel extends JPanel {
         btnRow.setOpaque(false);
 
         if (alert.transactionId() != null) {
-            JButton btnInvestigate = new JButton("Investigate & Review →");
-            styleActionButton(btnInvestigate, COLOR_PURPLE_PRIMARY);
+            JButton btnInvestigate = new JButton("Investigate & Review \u2192");
+            styleActionButton(btnInvestigate, DashboardFrame.COLOR_PURPLE_DEEP, DashboardFrame.COLOR_TEXT_WHITE, DashboardFrame.COLOR_PURPLE_PRIMARY);
             btnInvestigate.addActionListener(e -> {
                 dialog.dispose();
                 TransactionSummaryDto pendingSummary = null;
@@ -1840,7 +1890,7 @@ public class AdminMonitoringPanel extends JPanel {
             }
         };
         btnClose.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnClose.setForeground(COLOR_PURPLE_PRIMARY);
+        btnClose.setForeground(DashboardFrame.COLOR_PURPLE_TEXT);
         btnClose.setPreferredSize(new Dimension(100, 32));
         btnClose.setContentAreaFilled(false);
         btnClose.setBorderPainted(false);
@@ -1910,7 +1960,7 @@ public class AdminMonitoringPanel extends JPanel {
                 case 3 -> alert.status() != null ? alert.status() : "—";
                 case 4 -> alert.createdAt() != null ? alert.createdAt() : "—";
                 case 5 -> alert.transactionId() != null ? "#" + alert.transactionId() : "—";
-                case 6 -> alert.transactionAmount() != null ? String.format(Locale.US, "₹ %,.2f", alert.transactionAmount()) : "—";
+                case 6 -> alert.transactionAmount() != null ? String.format(Locale.US, "\u20B9 %,.2f", alert.transactionAmount()) : "—";
                 case 7 -> alert.transactionStatus() != null ? alert.transactionStatus() : "—";
                 default -> "";
             };
@@ -1956,10 +2006,10 @@ public class AdminMonitoringPanel extends JPanel {
                     yield acc + user;
                 }
                 case 2 -> tx.transactionType() != null ? tx.transactionType() : "—";
-                case 3 -> tx.amount() != null ? String.format(Locale.US, "₹ %,.2f", tx.amount()) : "₹ 0.00";
+                case 3 -> tx.amount() != null ? String.format(Locale.US, "\u20B9 %,.2f", tx.amount()) : "\u20B9 0.00";
                 case 4 -> tx.transactionTime() != null ? tx.transactionTime() : "—";
                 case 5 -> tx.status() != null ? tx.status() : "PENDING_REVIEW";
-                case 6 -> "Review & Decide →";
+                case 6 -> "Review & Decide \u2192";
                 default -> "";
             };
         }

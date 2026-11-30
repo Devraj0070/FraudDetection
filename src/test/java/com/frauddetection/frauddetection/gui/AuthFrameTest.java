@@ -3,7 +3,6 @@ package com.frauddetection.frauddetection.gui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -106,8 +105,8 @@ class AuthFrameTest {
     }
 
     @Test
-    @DisplayName("BrandPane animates vector elements and disposes cleanly without timer leaks")
-    void authFrame_brandPaneAnimationAndDisposal_cleanLifecycle() throws Exception {
+    @DisplayName("AuthFrame stops its ambient animation timer cleanly")
+    void authFrame_animationTimerStopsCleanly() throws Exception {
         org.junit.jupiter.api.Assumptions.assumeFalse(
                 java.awt.GraphicsEnvironment.isHeadless(),
                 "Skipping GUI render test in headless environment"
@@ -122,13 +121,8 @@ class AuthFrameTest {
             frame.addNotify();
             frame.validate();
 
-            // Advance animation ticks explicitly
             AuthFrame.BrandPane bp = frame.getBrandPane();
             assertNotNull(bp, "BrandPane must not be null");
-            int initialTick = bp.getAnimTick();
-            bp.tickAnimation();
-            assertTrue(bp.getAnimTick() > initialTick, "Animation tick must advance on tickAnimation");
-
             frameHolder[0] = frame;
         });
 
@@ -136,7 +130,7 @@ class AuthFrameTest {
         // Dispose frame and verify clean teardown
         SwingUtilities.invokeAndWait(() -> {
             frame.dispose();
-            // calling stopAnimationTimer again is idempotent
+            // Stopping again after disposal must remain safe.
             frame.stopAnimationTimer();
         });
     }

@@ -70,12 +70,18 @@ public class RandomForestPredictor implements FraudPredictor {
             );
         }
 
-        ArrayList<Attribute> attributes = new ArrayList<>();
+        ArrayList<Attribute> attributes = new ArrayList<>(7);
         attributes.add(new Attribute("amount"));
         attributes.add(new Attribute("accountBalance"));
         attributes.add(new Attribute(
                 "transactionType",
                 new ArrayList<>(TRANSACTION_TYPE_VALUES)
+        ));
+        attributes.add(new Attribute("drainRatio"));
+        attributes.add(new Attribute("balanceDiff"));
+        attributes.add(new Attribute(
+                "isCompleteDrain",
+                new ArrayList<>(FRAUD_CLASS_VALUES)
         ));
         attributes.add(new Attribute(
                 "isFraud",
@@ -83,7 +89,7 @@ public class RandomForestPredictor implements FraudPredictor {
         ));
 
         Instances inputHeader = new Instances("FraudPrediction", attributes, 1);
-        inputHeader.setClassIndex(3);
+        inputHeader.setClassIndex(6);
 
         int transactionTypeIndex = inputHeader.attribute(2)
                 .indexOfValue(features.getTransactionType());
@@ -93,10 +99,34 @@ public class RandomForestPredictor implements FraudPredictor {
             );
         }
 
+        double amount = features.getAmount();
+        double balance = features.getAccountBalance();
+
+        // Safe fallback calculation if caller did not pre-compute enriched features
+        double drainRatio = features.getDrainRatio();
+        if (!Double.isFinite(drainRatio) || drainRatio <= 0.0) {
+            double effectiveBalance = Math.max(0.0, balance);
+            double effectiveAmount = Math.max(0.0, amount);
+            drainRatio = effectiveBalance >= 0.0 ? effectiveAmount / (effectiveBalance + 1.0) : effectiveAmount;
+        }
+
+        double balanceDiff = features.getBalanceDiff();
+        if (!Double.isFinite(balanceDiff)) {
+            balanceDiff = balance - amount;
+        }
+
+        int isCompleteDrain = features.getIsCompleteDrain();
+        if (isCompleteDrain != 0 && isCompleteDrain != 1) {
+            isCompleteDrain = Math.abs(amount - balance) < 0.01 ? 1 : 0;
+        }
+
         Instance input = new DenseInstance(1.0, new double[] {
-                features.getAmount(),
-                features.getAccountBalance(),
+                amount,
+                balance,
                 transactionTypeIndex,
+                drainRatio,
+                balanceDiff,
+                isCompleteDrain,
                 Utils.missingValue()
         });
         inputHeader.add(input);

@@ -1,171 +1,69 @@
-﻿'use client';
+'use client';
 
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { Menu, X, ArrowRight, User, LogOut } from 'lucide-react';
+import { ArrowRight, Landmark, LogOut, Menu, X } from 'lucide-react';
+
+const navigation = [
+  { label: 'Personal Banking', href: '/#personal' },
+  { label: 'Payments', href: '/#payments' },
+  { label: 'Security', href: '/#security' },
+  { label: 'Help', href: '/#help' },
+];
 
 export function Navbar() {
   const { user, logout, isAdmin } = useAuth();
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('personal');
+
+  const closeMenu = () => setMobileMenuOpen(false);
+
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const sections = navigation
+      .map(({ href }) => document.getElementById(href.split('#')[1]))
+      .filter((section): section is HTMLElement => section instanceof HTMLElement);
+    if (!sections.length) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      const current = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (current) setActiveSection((active) => active === current.target.id ? active : current.target.id);
+    }, { rootMargin: '-25% 0px -60% 0px', threshold: [0, 0.15, 0.35, 0.6] });
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [pathname]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-[#080808]/85 backdrop-blur-md border-b border-white/[0.06]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded-lg bg-black border border-white/10 flex items-center justify-center group-hover:border-lime transition-colors">
-            <span className="w-2.5 h-2.5 rounded-full bg-lime shadow-[0_0_8px_#D8FF00]" />
-          </div>
-          <span className="font-display text-2xl font-bold tracking-wider text-white">
-            SAFEPAY
-          </span>
-          <span className="font-mono text-[10px] tracking-widest text-lime px-1.5 py-0.5 rounded bg-lime/10 border border-lime/20 hidden sm:inline-block">
-            DIGITAL BANK
-          </span>
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-[#E8DCC4]/10 bg-[#12291D]/90 text-[#F5F0E6] backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
+          <Link href="/" onClick={closeMenu} className="group inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7A1E8]">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E8DCC4]/20 bg-[#1F3D2B] text-[#E8DCC4] transition group-hover:border-[#E8DCC4]/60"><Landmark size={16} strokeWidth={1.6} /></span>
+          <span className="font-display text-[17px] font-semibold tracking-[-0.035em]">SafePay</span>
         </Link>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-8 font-mono text-xs uppercase tracking-wider text-neutral-400">
-          <a href="#services" className="hover:text-lime transition-colors">
-            Services
-          </a>
-          <a href="#security" className="hover:text-lime transition-colors">
-            Security & Trust
-          </a>
-          <a href="#experience" className="hover:text-lime transition-colors">
-            Experience
-          </a>
-          <Link href="/transfer" className="hover:text-lime transition-colors">
-            Transfers
-          </Link>
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+          {navigation.map((item) => { const active = pathname === '/' && activeSection === item.href.split('#')[1]; return <Link key={item.href} href={item.href} aria-current={active ? 'location' : undefined} className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition hover:bg-white/5 hover:text-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7A1E8] ${active ? 'bg-white/[0.04] text-[#B7A1E8]' : 'text-[#D8C8A8]'}`}>{item.label}</Link>; })}
         </nav>
 
-        {/* Desktop Action Buttons */}
-        <div className="hidden md:flex items-center gap-4">
-          {user ? (
-            <div className="flex items-center gap-3">
-              <Link
-                href={isAdmin ? '/admin' : '/dashboard'}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-neutral-900 border border-white/10 text-white font-mono text-xs hover:border-lime transition-colors"
-              >
-                <User className="w-3.5 h-3.5 text-lime" />
-                <span>{user.username}</span>
-                <span className="text-[10px] text-lime px-1 rounded bg-lime/10">
-                  {user.role}
-                </span>
-              </Link>
-              <button
-                onClick={logout}
-                className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors"
-                title="Sign Out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-3">
-              <Link
-                href="/login"
-                className="font-mono text-xs text-neutral-300 hover:text-white px-3 py-2 transition-colors uppercase tracking-wider"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-lime hover:bg-lime-hover text-black font-semibold text-xs tracking-wide transition-all shadow-[0_0_15px_rgba(216,255,0,0.3)] hover:shadow-[0_0_25px_rgba(216,255,0,0.5)]"
-              >
-                <span>OPEN ACCOUNT</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          )}
+        <div className="hidden items-center gap-4 sm:flex">
+          {user ? <>
+            <Link href={isAdmin ? '/admin' : '/dashboard'} className="max-w-36 truncate text-sm text-[#D8C8A8] transition hover:text-[#F5F0E6]">{user.username}</Link>
+            <button type="button" onClick={logout} aria-label="Sign out" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E8DCC4]/20 text-[#D8C8A8] transition hover:border-[#E8DCC4]/55 hover:text-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4]"><LogOut size={16} /></button>
+          </> : <>
+            <Link href="/login" className="px-2 py-2 text-sm font-medium text-[#D8C8A8] transition hover:text-[#F5F0E6]">Sign In</Link>
+            <Link href="/register" className="group inline-flex h-10 items-center gap-2 rounded-full bg-[#E8DCC4] px-4 text-sm font-semibold text-[#12291D] transition hover:bg-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#12291D]">Open Account <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></Link>
+          </>}
         </div>
 
-        {/* Mobile Hamburger Toggle */}
-        <div className="flex md:hidden">
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 text-neutral-400 hover:text-white"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
+        <button type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8DCC4]/20 text-[#E8DCC4] transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4] sm:hidden">{mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}</button>
       </div>
 
-      {/* Mobile Menu Dropdown */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-[#0c0c0e] border-b border-white/10 px-6 py-6 flex flex-col gap-4 font-mono text-sm uppercase">
-          <a
-            href="#services"
-            onClick={() => setMobileMenuOpen(false)}
-            className="text-neutral-300 hover:text-lime py-1"
-          >
-            Services
-          </a>
-          <a
-            href="#security"
-            onClick={() => setMobileMenuOpen(false)}
-            className="text-neutral-300 hover:text-lime py-1"
-          >
-            Security & Trust
-          </a>
-          <a
-            href="#experience"
-            onClick={() => setMobileMenuOpen(false)}
-            className="text-neutral-300 hover:text-lime py-1"
-          >
-            Experience
-          </a>
-          <Link
-            href="/transfer"
-            onClick={() => setMobileMenuOpen(false)}
-            className="text-neutral-300 hover:text-lime py-1"
-          >
-            Transfers
-          </Link>
-
-          <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
-            {user ? (
-              <>
-                <Link
-                  href={isAdmin ? '/admin' : '/dashboard'}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-white py-1 flex items-center justify-between"
-                >
-                  <span>{user.username} ({user.role})</span>
-                </Link>
-                <button
-                  onClick={() => {
-                    logout();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="text-rose-400 text-left py-1"
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-neutral-300 hover:text-white py-1"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-2.5 rounded-lg bg-lime text-black font-semibold text-center tracking-wide"
-                >
-                  OPEN ACCOUNT
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+        {mobileMenuOpen && <div id="mobile-navigation" className="border-t border-[#E8DCC4]/10 bg-[#12291D] px-5 pb-5 pt-3 sm:hidden"><nav aria-label="Mobile navigation" className="flex flex-col">{navigation.map((item) => { const active = pathname === '/' && activeSection === item.href.split('#')[1]; return <Link key={item.href} href={item.href} onClick={closeMenu} aria-current={active ? 'location' : undefined} className={`border-b py-3 text-sm transition hover:text-[#F5F0E6] ${active ? 'border-[#8B5CF6]/60 text-[#B7A1E8]' : 'border-[#E8DCC4]/[0.08] text-[#D8C8A8]'}`}>{item.label}</Link>; })}</nav><div className="flex items-center gap-4 pt-4">{user ? <><Link href={isAdmin ? '/admin' : '/dashboard'} onClick={closeMenu} className="text-sm font-medium text-[#E8DCC4]">Open account</Link><button type="button" onClick={logout} className="ml-auto text-sm text-[#D8C8A8]">Sign out</button></> : <><Link href="/login" onClick={closeMenu} className="text-sm font-medium text-[#D8C8A8]">Sign In</Link><Link href="/register" onClick={closeMenu} className="ml-auto rounded-full bg-[#E8DCC4] px-4 py-2 text-sm font-semibold text-[#12291D]">Open Account</Link></>}</div></div>}
     </header>
   );
 }

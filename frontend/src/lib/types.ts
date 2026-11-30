@@ -32,6 +32,8 @@ export interface TransactionSummaryDto {
   transactionTime: string;
   accountNumber?: string;
   customerUsername?: string;
+  receiverAccount?: string;
+  receiverAccountNumber?: string;
 }
 
 export interface DashboardResponse {
