@@ -40,6 +40,7 @@ import javax.swing.Timer;
 import com.frauddetection.frauddetection.client.ApiClientException;
 import com.frauddetection.frauddetection.client.SafePayApiClient;
 import com.frauddetection.frauddetection.dto.AuthResponse;
+import com.frauddetection.frauddetection.dto.OtpResponse;
 
 /**
  * Premium Java Swing Desktop Authentication Window (Login & Registration) for SafePay.
@@ -278,6 +279,30 @@ public class AuthFrame extends BaseAppFrame {
         form.add(btnLoginSubmit);
         btnLoginSubmit.addActionListener(e -> executeLogin());
         form.add(Box.createVerticalStrut(14));
+
+        // Forgot Password Link
+        JLabel lblForgot = new JLabel("Forgot password?   ");
+        lblForgot.setPreferredSize(new Dimension(240, 22));
+        lblForgot.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblForgot.setForeground(COLOR_TEXT_MUTED);
+        lblForgot.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        lblForgot.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                showPasswordResetDialog();
+            }
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                lblForgot.setForeground(Color.WHITE);
+            }
+            @Override
+            public void mouseExited(MouseEvent e) {
+                lblForgot.setForeground(COLOR_TEXT_MUTED);
+            }
+        });
+        lblForgot.setAlignmentX(Component.CENTER_ALIGNMENT);
+        form.add(lblForgot);
+        form.add(Box.createVerticalStrut(8));
 
         // Switch to Register Link
         JLabel lblSwitch = new JLabel("New to SafePay? Sign up   ");
@@ -615,13 +640,18 @@ public class AuthFrame extends BaseAppFrame {
         }
 
         btnLoginSubmit.setEnabled(false);
-        btnLoginSubmit.setText("AUTHENTICATING...");
+        btnLoginSubmit.setText("SENDING CODE...");
         hideAlert(lblLoginAlert);
 
-        SwingWorker<AuthResponse, Void> worker = new SwingWorker<>() {
+        // Store credentials for OTP verification
+        currentUsername = username;
+        currentPassword = password;
+
+        // Step 1: Initiate login OTP
+        SwingWorker<OtpResponse, Void> worker = new SwingWorker<OtpResponse, Void>() {
             @Override
-            protected AuthResponse doInBackground() throws Exception {
-                return apiClient.login(username, password);
+            protected OtpResponse doInBackground() throws Exception {
+                return apiClient.initiateLoginOtp(username, password);
             }
 
             @Override
@@ -629,9 +659,57 @@ public class AuthFrame extends BaseAppFrame {
                 btnLoginSubmit.setEnabled(true);
                 btnLoginSubmit.setText("SIGN IN");
                 try {
+                    OtpResponse resp = get();
+                    if (resp != null && resp.success()) {
+                        // Success: show OTP panel
+                        hideAlert(lblLoginAlert);
+                        otpLoginPanel.setEmail("Email verification code sent");
+                        otpLoginPanel.clearOtpFields();
+                        otpLoginPanel.setResendCooldown((int) resp.secondsUntilResendAllowed());
+
+                        // Wire OTP callbacks
+                        otpLoginPanel.setOnOtpSubmit(otp -> verifyLoginOtp(otp));
+                        otpLoginPanel.setOnResendClick(v -> resendLoginOtp());
+                        otpLoginPanel.setOnBackClick(v -> showLoginCard());
+
+                        // Show OTP panel
+                        cardLayout.show(cardsPanel, CARD_OTP_LOGIN);
+                    } else {
+                        showAlert(lblLoginAlert, resp != null ? resp.message() : "Failed to send verification code.", true);
+                    }
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    String errorMsg = cause.getMessage();
+                    if (errorMsg == null || errorMsg.isEmpty()) {
+                        errorMsg = "Network error. Please try again.";
+                    }
+                    showAlert(lblLoginAlert, "Error: " + errorMsg, true);
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void verifyLoginOtp(String otp) {
+        if (currentUsername == null || currentUsername.isEmpty()) {
+            otpLoginPanel.showError("Session lost. Please sign in again.");
+            return;
+        }
+
+        // Step 2: Verify OTP and establish session
+        SwingWorker<AuthResponse, Void> worker = new SwingWorker<AuthResponse, Void>() {
+            @Override
+            protected AuthResponse doInBackground() throws Exception {
+                return apiClient.verifyLoginOtp(currentUsername, otp);
+            }
+
+            @Override
+            protected void done() {
+                try {
                     AuthResponse resp = get();
                     if (resp != null && resp.success()) {
-                        showAlert(lblLoginAlert, "Authentication verified. Opening workspace...", false);
+                        // Session established - redirect based on role
+                        otpLoginPanel.showSuccess("Authentication successful!");
                         Timer delay = new Timer(500, ev -> {
                             dispose();
                             if (onLoginSuccess != null) {
@@ -641,11 +719,46 @@ public class AuthFrame extends BaseAppFrame {
                         delay.setRepeats(false);
                         delay.start();
                     } else {
-                        showAlert(lblLoginAlert, resp != null ? resp.message() : "Login failed.", true);
+                        otpLoginPanel.showError(resp != null ? resp.message() : "Verification failed.");
                     }
                 } catch (Exception ex) {
                     Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                    showAlert(lblLoginAlert, "Authentication failed: " + cause.getMessage(), true);
+                    String errorMsg = cause.getMessage();
+                    if (errorMsg == null || errorMsg.isEmpty()) {
+                        errorMsg = "Invalid or expired code. Please try again.";
+                    }
+                    otpLoginPanel.showError(errorMsg);
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void resendLoginOtp() {
+        if (currentUsername == null || currentUsername.isEmpty()) {
+            otpLoginPanel.showError("Session lost. Please sign in again.");
+            return;
+        }
+
+        SwingWorker<OtpResponse, Void> worker = new SwingWorker<OtpResponse, Void>() {
+            @Override
+            protected OtpResponse doInBackground() throws Exception {
+                return apiClient.resendLoginOtp(currentUsername);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    OtpResponse resp = get();
+                    if (resp != null && resp.success()) {
+                        otpLoginPanel.showSuccess("Code resent. Check your email.");
+                        otpLoginPanel.setResendCooldown((int) resp.secondsUntilResendAllowed());
+                    } else {
+                        otpLoginPanel.showError(resp != null ? resp.message() : "Failed to resend code.");
+                    }
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    otpLoginPanel.showError("Error resending code: " + (cause.getMessage() != null ? cause.getMessage() : "Network error"));
                 }
             }
         };
@@ -674,13 +787,19 @@ public class AuthFrame extends BaseAppFrame {
         }
 
         btnRegSubmit.setEnabled(false);
-        btnRegSubmit.setText("PROVISIONING ACCOUNT...");
+        btnRegSubmit.setText("SENDING CODE...");
         hideAlert(lblRegAlert);
 
-        SwingWorker<AuthResponse, Void> worker = new SwingWorker<>() {
+        // Store registration details for OTP verification
+        currentUsername = username;
+        currentEmail = email;
+        currentRegisterPassword = password;
+
+        // Step 1: Initiate registration OTP
+        SwingWorker<OtpResponse, Void> worker = new SwingWorker<OtpResponse, Void>() {
             @Override
-            protected AuthResponse doInBackground() throws Exception {
-                return apiClient.register(username, email, password);
+            protected OtpResponse doInBackground() throws Exception {
+                return apiClient.initiateRegistrationOtp(username, email, password);
             }
 
             @Override
@@ -688,26 +807,200 @@ public class AuthFrame extends BaseAppFrame {
                 btnRegSubmit.setEnabled(true);
                 btnRegSubmit.setText("CREATE ACCOUNT");
                 try {
-                    AuthResponse resp = get();
+                    OtpResponse resp = get();
                     if (resp != null && resp.success()) {
-                        showAlert(lblRegAlert, "Account provisioned successfully! Switching to sign in...", false);
-                        Timer t = new Timer(1000, ev -> {
-                            cardLayout.show(cardsPanel, CARD_LOGIN);
-                            txtLoginUsername.setText(username);
-                            txtLoginPassword.setText(password);
-                        });
-                        t.setRepeats(false);
-                        t.start();
+                        // Success: show OTP panel
+                        hideAlert(lblRegAlert);
+                        otpRegisterPanel.setEmail("Verification code sent to " + email);
+                        otpRegisterPanel.clearOtpFields();
+                        otpRegisterPanel.setResendCooldown((int) resp.secondsUntilResendAllowed());
+
+                        // Wire OTP callbacks
+                        otpRegisterPanel.setOnOtpSubmit(otp -> verifyRegistrationOtp(otp));
+                        otpRegisterPanel.setOnResendClick(v -> resendRegistrationOtp());
+                        otpRegisterPanel.setOnBackClick(v -> showRegisterCard());
+
+                        // Show OTP panel
+                        cardLayout.show(cardsPanel, CARD_OTP_REGISTRATION);
                     } else {
-                        showAlert(lblRegAlert, resp != null ? resp.message() : "Registration failed.", true);
+                        showAlert(lblRegAlert, resp != null ? resp.message() : "Failed to send verification code.", true);
                     }
                 } catch (Exception ex) {
                     Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                    showAlert(lblRegAlert, "Registration failed: " + cause.getMessage(), true);
+                    String errorMsg = cause.getMessage();
+                    if (errorMsg == null || errorMsg.isEmpty()) {
+                        errorMsg = "Network error. Please try again.";
+                    }
+                    showAlert(lblRegAlert, "Error: " + errorMsg, true);
                 }
             }
         };
         worker.execute();
+    }
+
+    private void verifyRegistrationOtp(String otp) {
+        if (currentUsername == null || currentEmail == null || currentRegisterPassword == null) {
+            otpRegisterPanel.showError("Session lost. Please sign up again.");
+            return;
+        }
+
+        // Step 2: Verify OTP and create account
+        SwingWorker<AuthResponse, Void> worker = new SwingWorker<AuthResponse, Void>() {
+            @Override
+            protected AuthResponse doInBackground() throws Exception {
+                return apiClient.verifyRegistrationOtp(currentUsername, currentEmail, currentRegisterPassword, otp);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    AuthResponse resp = get();
+                    if (resp != null && resp.success()) {
+                        // Account created - return to login
+                        otpRegisterPanel.showSuccess("Account created successfully!");
+                        Timer delay = new Timer(1500, ev -> {
+                            cardLayout.show(cardsPanel, CARD_LOGIN);
+                            txtLoginUsername.setText(currentUsername);
+                            txtLoginPassword.setText("");
+                            showAlert(lblLoginAlert, "Account created! Please sign in with your credentials.", false);
+                            currentUsername = null;
+                            currentEmail = null;
+                            currentRegisterPassword = null;
+                        });
+                        delay.setRepeats(false);
+                        delay.start();
+                    } else {
+                        otpRegisterPanel.showError(resp != null ? resp.message() : "Verification failed.");
+                    }
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    String errorMsg = cause.getMessage();
+                    if (errorMsg == null || errorMsg.isEmpty()) {
+                        errorMsg = "Invalid or expired code. Please try again.";
+                    }
+                    otpRegisterPanel.showError(errorMsg);
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void resendRegistrationOtp() {
+        if (currentEmail == null || currentEmail.isEmpty()) {
+            otpRegisterPanel.showError("Session lost. Please sign up again.");
+            return;
+        }
+
+        SwingWorker<OtpResponse, Void> worker = new SwingWorker<OtpResponse, Void>() {
+            @Override
+            protected OtpResponse doInBackground() throws Exception {
+                return apiClient.resendRegistrationOtp(currentEmail);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    OtpResponse resp = get();
+                    if (resp != null && resp.success()) {
+                        otpRegisterPanel.showSuccess("Code resent. Check your email.");
+                        otpRegisterPanel.setResendCooldown((int) resp.secondsUntilResendAllowed());
+                    } else {
+                        otpRegisterPanel.showError(resp != null ? resp.message() : "Failed to resend code.");
+                    }
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    otpRegisterPanel.showError("Error resending code: " + (cause.getMessage() != null ? cause.getMessage() : "Network error"));
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void showPasswordResetDialog() {
+        passwordResetDialog = new PasswordResetDialog(this);
+
+        // Wire Step 1: Initiate password reset
+        passwordResetDialog.setOnInitiateReset(email -> {
+            SwingWorker<OtpResponse, Void> worker = new SwingWorker<OtpResponse, Void>() {
+                @Override
+                protected OtpResponse doInBackground() throws Exception {
+                    return apiClient.initiatePasswordReset(email);
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        OtpResponse resp = get();
+                        if (resp != null && resp.success()) {
+                            currentEmail = email;
+                            passwordResetDialog.showOtpStep();
+                            passwordResetDialog.setOtpCooldown((int) resp.secondsUntilResendAllowed());
+                        } else {
+                            passwordResetDialog.showOtpError(resp != null ? resp.message() : "Failed to send verification code.");
+                        }
+                    } catch (Exception ex) {
+                        Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                        passwordResetDialog.showOtpError("Error: " + (cause.getMessage() != null ? cause.getMessage() : "Network error"));
+                    }
+                }
+            };
+            worker.execute();
+        });
+
+        // Wire Step 2: Resend OTP
+        passwordResetDialog.setOnResendOtp(req -> {
+            SwingWorker<OtpResponse, Void> worker = new SwingWorker<OtpResponse, Void>() {
+                @Override
+                protected OtpResponse doInBackground() throws Exception {
+                    return apiClient.initiatePasswordReset(req.email);
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        OtpResponse resp = get();
+                        if (resp != null && resp.success()) {
+                            passwordResetDialog.setOtpCooldown((int) resp.secondsUntilResendAllowed());
+                        } else {
+                            passwordResetDialog.showOtpError(resp != null ? resp.message() : "Failed to resend code.");
+                        }
+                    } catch (Exception ex) {
+                        Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                        passwordResetDialog.showOtpError("Error: " + (cause.getMessage() != null ? cause.getMessage() : "Network error"));
+                    }
+                }
+            };
+            worker.execute();
+        });
+
+        // Wire Step 3: Verify password reset and change password
+        passwordResetDialog.setOnVerifyReset(req -> {
+            SwingWorker<OtpResponse, Void> worker = new SwingWorker<OtpResponse, Void>() {
+                @Override
+                protected OtpResponse doInBackground() throws Exception {
+                    return apiClient.verifyPasswordReset(req.email, req.otp, req.newPassword);
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        OtpResponse resp = get();
+                        if (resp != null && resp.success()) {
+                            passwordResetDialog.showResetSuccess("Password reset successful! Returning to login...");
+                            currentEmail = null;
+                        } else {
+                            passwordResetDialog.showOtpError(resp != null ? resp.message() : "Password reset failed.");
+                        }
+                    } catch (Exception ex) {
+                        Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                        passwordResetDialog.showOtpError("Error: " + (cause.getMessage() != null ? cause.getMessage() : "Network error"));
+                    }
+                }
+            };
+            worker.execute();
+        });
+
+        passwordResetDialog.setVisible(true);
     }
 
     /**
