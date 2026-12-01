@@ -3,13 +3,20 @@ import {
   CsrfResponse,
   DashboardResponse,
   FraudAlert,
+  GenerateLoginOtpRequest,
+  GenerateRegistrationOtpRequest,
+  InitiatePasswordResetRequest,
   LoginRequest,
+  OtpResponse,
   RegisterRequest,
   ReviewRequest,
   TelemetryMetrics,
   TransactionRequest,
   TransactionResponse,
   TransactionSummaryDto,
+  VerifyLoginOtpRequest,
+  VerifyPasswordResetOtpRequest,
+  VerifyRegistrationOtpRequest,
 } from './types';
 
 class ApiClient {
@@ -128,6 +135,53 @@ class ApiClient {
         method: 'POST',
       }),
     me: () => this.request<AuthResponse>('/api/auth/me', { method: 'GET' }),
+  };
+
+  // OTP Auth Endpoints
+  public otpAuth = {
+    // Registration OTP flow
+    initiateRegistration: (data: GenerateRegistrationOtpRequest) =>
+      this.request<OtpResponse>('/api/auth/otp/register/initiate', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    verifyRegistration: (data: VerifyRegistrationOtpRequest) =>
+      this.request<AuthResponse>('/api/auth/otp/register/verify', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    resendRegistrationOtp: (email: string) =>
+      this.request<OtpResponse>('/api/auth/otp/register/resend', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }),
+    // Login OTP flow
+    initiateLogin: (data: GenerateLoginOtpRequest) =>
+      this.request<OtpResponse>('/api/auth/otp/login/initiate', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    verifyLogin: (data: VerifyLoginOtpRequest) =>
+      this.request<AuthResponse>('/api/auth/otp/login/verify', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    resendLoginOtp: (username: string) =>
+      this.request<OtpResponse>('/api/auth/otp/login/resend', {
+        method: 'POST',
+        body: JSON.stringify({ username }),
+      }),
+    // Password reset OTP flow
+    initiatePasswordReset: (data: InitiatePasswordResetRequest) =>
+      this.request<OtpResponse>('/api/auth/otp/password-reset/initiate', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    verifyPasswordReset: (data: VerifyPasswordResetOtpRequest) =>
+      this.request<OtpResponse>('/api/auth/otp/password-reset/verify', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   };
 
   // Dashboard Endpoints

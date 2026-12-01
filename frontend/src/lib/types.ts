@@ -24,6 +24,45 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface GenerateRegistrationOtpRequest {
+  username: string;
+  email: string;
+  password: string;
+}
+
+export interface VerifyRegistrationOtpRequest {
+  username: string;
+  email: string;
+  password: string;
+  otp: string;
+}
+
+export interface GenerateLoginOtpRequest {
+  username: string;
+  password: string;
+}
+
+export interface VerifyLoginOtpRequest {
+  username: string;
+  otp: string;
+}
+
+export interface InitiatePasswordResetRequest {
+  email: string;
+}
+
+export interface VerifyPasswordResetOtpRequest {
+  email: string;
+  otp: string;
+  newPassword: string;
+}
+
+export interface OtpResponse {
+  success: boolean;
+  message: string;
+  secondsUntilResendAllowed: number;
+}
+
 export interface TransactionSummaryDto {
   id: number;
   amount: number;

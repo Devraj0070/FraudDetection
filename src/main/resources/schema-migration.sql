@@ -203,4 +203,24 @@ CREATE TABLE IF NOT EXISTS funds_reservations (
     CONSTRAINT fk_funds_reservations_transaction FOREIGN KEY (transaction_id) REFERENCES transactions(id),
     INDEX idx_reservations_account_status (account_id, status),
     INDEX idx_reservations_transaction (transaction_id)
+-- =============================================================================
+-- 8. Table: otp_records (Phase E: OTP-Based Authentication)
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS otp_records (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NULL,
+    email VARCHAR(255) NOT NULL,
+    purpose VARCHAR(32) NOT NULL,
+    otp_hash VARCHAR(100) NOT NULL,
+    failed_attempts INT NOT NULL DEFAULT 0,
+    consumed BOOLEAN NOT NULL DEFAULT FALSE,
+    expires_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    last_sent_at DATETIME(6) NOT NULL,
+    consumed_at DATETIME(6) NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_otp_records_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_otp_user_purpose (user_id, purpose),
+    INDEX idx_otp_email_purpose (email, purpose),
+    INDEX idx_otp_expires_at (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -21,12 +21,19 @@ import com.frauddetection.frauddetection.dto.AdminAlertDto;
 import com.frauddetection.frauddetection.dto.AuthResponse;
 import com.frauddetection.frauddetection.dto.CsrfResponse;
 import com.frauddetection.frauddetection.dto.DashboardResponse;
+import com.frauddetection.frauddetection.dto.GenerateLoginOtpRequest;
+import com.frauddetection.frauddetection.dto.GenerateRegistrationOtpRequest;
+import com.frauddetection.frauddetection.dto.InitiatePasswordResetRequest;
 import com.frauddetection.frauddetection.dto.LoginRequest;
+import com.frauddetection.frauddetection.dto.OtpResponse;
 import com.frauddetection.frauddetection.dto.RegisterRequest;
 import com.frauddetection.frauddetection.dto.ReviewRequest;
 import com.frauddetection.frauddetection.dto.TransactionRequest;
 import com.frauddetection.frauddetection.dto.TransactionResponse;
 import com.frauddetection.frauddetection.dto.TransactionSummaryDto;
+import com.frauddetection.frauddetection.dto.VerifyLoginOtpRequest;
+import com.frauddetection.frauddetection.dto.VerifyPasswordResetOtpRequest;
+import com.frauddetection.frauddetection.dto.VerifyRegistrationOtpRequest;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -1027,5 +1034,598 @@ public class SafePayApiClient {
 
     public String getBaseUrl() {
         return baseUrl;
+    }
+
+    /**
+     * Initiates registration OTP flow.
+     * Sends OTP to email address for 2-step registration verification.
+     */
+    public OtpResponse initiateRegistrationOtp(String username, String email, String password) throws ApiClientException {
+        if (csrfToken == null) {
+            fetchCsrfToken();
+        }
+
+        try {
+            GenerateRegistrationOtpRequest request = new GenerateRegistrationOtpRequest(username, email, password);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/register/initiate"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody));
+
+            if (csrfToken != null) {
+                reqBuilder.header(csrfHeaderName, csrfToken);
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else if (response.statusCode() == 400) {
+                String errorMsg = parseErrorMessage(response.body(), "Registration validation failed.");
+                throw new ApiClientException(400, errorMsg);
+            } else if (response.statusCode() == 403) {
+                fetchCsrfToken();
+                return retryInitiateRegistrationOtp(username, email, password);
+            } else {
+                throw new ApiClientException(response.statusCode(),
+                        "Failed to initiate registration OTP (HTTP " + response.statusCode() + ").");
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error initiating registration OTP: " + ex.getMessage(), ex);
+        }
+    }
+
+    private OtpResponse retryInitiateRegistrationOtp(String username, String email, String password) throws ApiClientException {
+        try {
+            GenerateRegistrationOtpRequest request = new GenerateRegistrationOtpRequest(username, email, password);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/register/initiate"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header(csrfHeaderName, csrfToken != null ? csrfToken : "")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(reqBuilder, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else {
+                String errorMsg = parseErrorMessage(response.body(), "Registration OTP initiation failed.");
+                throw new ApiClientException(response.statusCode(), errorMsg);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error retrying registration OTP: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Verifies registration OTP and creates account.
+     * Session only established after successful OTP verification.
+     */
+    public AuthResponse verifyRegistrationOtp(String username, String email, String password, String otp) throws ApiClientException {
+        if (csrfToken == null) {
+            fetchCsrfToken();
+        }
+
+        try {
+            VerifyRegistrationOtpRequest request = new VerifyRegistrationOtpRequest(username, email, password, otp);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/register/verify"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody));
+
+            if (csrfToken != null) {
+                reqBuilder.header(csrfHeaderName, csrfToken);
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 201) {
+                AuthResponse authResponse = objectMapper.readValue(response.body(), AuthResponse.class);
+                this.currentUser = authResponse;
+                return authResponse;
+            } else if (response.statusCode() == 400) {
+                String errorMsg = parseErrorMessage(response.body(), "Invalid or expired verification code.");
+                throw new ApiClientException(400, errorMsg);
+            } else if (response.statusCode() == 403) {
+                fetchCsrfToken();
+                return retryVerifyRegistrationOtp(username, email, password, otp);
+            } else {
+                throw new ApiClientException(response.statusCode(),
+                        "Registration verification failed (HTTP " + response.statusCode() + ").");
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error verifying registration OTP: " + ex.getMessage(), ex);
+        }
+    }
+
+    private AuthResponse retryVerifyRegistrationOtp(String username, String email, String password, String otp) throws ApiClientException {
+        try {
+            VerifyRegistrationOtpRequest request = new VerifyRegistrationOtpRequest(username, email, password, otp);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/register/verify"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header(csrfHeaderName, csrfToken != null ? csrfToken : "")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(reqBuilder, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 201) {
+                AuthResponse authResponse = objectMapper.readValue(response.body(), AuthResponse.class);
+                this.currentUser = authResponse;
+                return authResponse;
+            } else {
+                String errorMsg = parseErrorMessage(response.body(), "Registration verification failed.");
+                throw new ApiClientException(response.statusCode(), errorMsg);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error retrying registration verification: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Resends registration OTP with 60-second cooldown enforcement.
+     */
+    public OtpResponse resendRegistrationOtp(String email) throws ApiClientException {
+        if (csrfToken == null) {
+            fetchCsrfToken();
+        }
+
+        try {
+            InitiatePasswordResetRequest request = new InitiatePasswordResetRequest(email);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/register/resend"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody));
+
+            if (csrfToken != null) {
+                reqBuilder.header(csrfHeaderName, csrfToken);
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else if (response.statusCode() == 403) {
+                fetchCsrfToken();
+                return retryResendRegistrationOtp(email);
+            } else {
+                String errorMsg = parseErrorMessage(response.body(), "Failed to resend OTP. Try again shortly.");
+                throw new ApiClientException(response.statusCode(), errorMsg);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error resending registration OTP: " + ex.getMessage(), ex);
+        }
+    }
+
+    private OtpResponse retryResendRegistrationOtp(String email) throws ApiClientException {
+        try {
+            InitiatePasswordResetRequest request = new InitiatePasswordResetRequest(email);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/register/resend"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header(csrfHeaderName, csrfToken != null ? csrfToken : "")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(reqBuilder, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else {
+                throw new ApiClientException(response.statusCode(), "Failed to resend registration OTP.");
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error retrying registration OTP resend: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Initiates login OTP flow.
+     * Verifies password and sends OTP to registered email.
+     */
+    public OtpResponse initiateLoginOtp(String username, String password) throws ApiClientException {
+        if (csrfToken == null) {
+            fetchCsrfToken();
+        }
+
+        try {
+            GenerateLoginOtpRequest request = new GenerateLoginOtpRequest(username, password);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/login/initiate"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody));
+
+            if (csrfToken != null) {
+                reqBuilder.header(csrfHeaderName, csrfToken);
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else if (response.statusCode() == 400 || response.statusCode() == 401) {
+                String errorMsg = parseErrorMessage(response.body(), "Invalid username or password.");
+                throw new ApiClientException(response.statusCode(), errorMsg);
+            } else if (response.statusCode() == 403) {
+                fetchCsrfToken();
+                return retryInitiateLoginOtp(username, password);
+            } else {
+                throw new ApiClientException(response.statusCode(),
+                        "Failed to initiate login OTP (HTTP " + response.statusCode() + ").");
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error initiating login OTP: " + ex.getMessage(), ex);
+        }
+    }
+
+    private OtpResponse retryInitiateLoginOtp(String username, String password) throws ApiClientException {
+        try {
+            GenerateLoginOtpRequest request = new GenerateLoginOtpRequest(username, password);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/login/initiate"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header(csrfHeaderName, csrfToken != null ? csrfToken : "")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(reqBuilder, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else {
+                String errorMsg = parseErrorMessage(response.body(), "Login OTP initiation failed.");
+                throw new ApiClientException(response.statusCode(), errorMsg);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error retrying login OTP: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Verifies login OTP and establishes authenticated session.
+     * Session only created after successful OTP verification.
+     */
+    public AuthResponse verifyLoginOtp(String username, String otp) throws ApiClientException {
+        if (csrfToken == null) {
+            fetchCsrfToken();
+        }
+
+        try {
+            VerifyLoginOtpRequest request = new VerifyLoginOtpRequest(username, otp);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/login/verify"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody));
+
+            if (csrfToken != null) {
+                reqBuilder.header(csrfHeaderName, csrfToken);
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                AuthResponse authResponse = objectMapper.readValue(response.body(), AuthResponse.class);
+                this.currentUser = authResponse;
+                return authResponse;
+            } else if (response.statusCode() == 400) {
+                String errorMsg = parseErrorMessage(response.body(), "Invalid or expired verification code.");
+                throw new ApiClientException(400, errorMsg);
+            } else if (response.statusCode() == 403) {
+                fetchCsrfToken();
+                return retryVerifyLoginOtp(username, otp);
+            } else {
+                throw new ApiClientException(response.statusCode(),
+                        "Login verification failed (HTTP " + response.statusCode() + ").");
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error verifying login OTP: " + ex.getMessage(), ex);
+        }
+    }
+
+    private AuthResponse retryVerifyLoginOtp(String username, String otp) throws ApiClientException {
+        try {
+            VerifyLoginOtpRequest request = new VerifyLoginOtpRequest(username, otp);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/login/verify"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header(csrfHeaderName, csrfToken != null ? csrfToken : "")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(reqBuilder, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                AuthResponse authResponse = objectMapper.readValue(response.body(), AuthResponse.class);
+                this.currentUser = authResponse;
+                return authResponse;
+            } else {
+                String errorMsg = parseErrorMessage(response.body(), "Login verification failed.");
+                throw new ApiClientException(response.statusCode(), errorMsg);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error retrying login verification: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Resends login OTP with 60-second cooldown enforcement.
+     */
+    public OtpResponse resendLoginOtp(String username) throws ApiClientException {
+        if (csrfToken == null) {
+            fetchCsrfToken();
+        }
+
+        try {
+            GenerateLoginOtpRequest request = new GenerateLoginOtpRequest(username, "");
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/login/resend"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody));
+
+            if (csrfToken != null) {
+                reqBuilder.header(csrfHeaderName, csrfToken);
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else if (response.statusCode() == 403) {
+                fetchCsrfToken();
+                return retryResendLoginOtp(username);
+            } else {
+                String errorMsg = parseErrorMessage(response.body(), "Failed to resend OTP. Try again shortly.");
+                throw new ApiClientException(response.statusCode(), errorMsg);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error resending login OTP: " + ex.getMessage(), ex);
+        }
+    }
+
+    private OtpResponse retryResendLoginOtp(String username) throws ApiClientException {
+        try {
+            GenerateLoginOtpRequest request = new GenerateLoginOtpRequest(username, "");
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/login/resend"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header(csrfHeaderName, csrfToken != null ? csrfToken : "")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(reqBuilder, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else {
+                throw new ApiClientException(response.statusCode(), "Failed to resend login OTP.");
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error retrying login OTP resend: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Initiates password reset OTP flow.
+     * Always returns success message to prevent account enumeration.
+     */
+    public OtpResponse initiatePasswordReset(String email) throws ApiClientException {
+        if (csrfToken == null) {
+            fetchCsrfToken();
+        }
+
+        try {
+            InitiatePasswordResetRequest request = new InitiatePasswordResetRequest(email);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/password-reset/initiate"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody));
+
+            if (csrfToken != null) {
+                reqBuilder.header(csrfHeaderName, csrfToken);
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else if (response.statusCode() == 403) {
+                fetchCsrfToken();
+                return retryInitiatePasswordReset(email);
+            } else {
+                return new OtpResponse(true, "If the email exists, you will receive a verification code shortly.", 60);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error initiating password reset: " + ex.getMessage(), ex);
+        }
+    }
+
+    private OtpResponse retryInitiatePasswordReset(String email) throws ApiClientException {
+        try {
+            InitiatePasswordResetRequest request = new InitiatePasswordResetRequest(email);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/password-reset/initiate"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header(csrfHeaderName, csrfToken != null ? csrfToken : "")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(reqBuilder, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else {
+                return new OtpResponse(true, "If the email exists, you will receive a verification code shortly.", 60);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error retrying password reset: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Verifies password reset OTP and updates password.
+     * No session created during password reset flow.
+     */
+    public OtpResponse verifyPasswordReset(String email, String otp, String newPassword) throws ApiClientException {
+        if (csrfToken == null) {
+            fetchCsrfToken();
+        }
+
+        try {
+            VerifyPasswordResetOtpRequest request = new VerifyPasswordResetOtpRequest(email, otp, newPassword);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/password-reset/verify"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody));
+
+            if (csrfToken != null) {
+                reqBuilder.header(csrfHeaderName, csrfToken);
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else if (response.statusCode() == 400) {
+                String errorMsg = parseErrorMessage(response.body(), "Invalid or expired verification code.");
+                throw new ApiClientException(400, errorMsg);
+            } else if (response.statusCode() == 403) {
+                fetchCsrfToken();
+                return retryVerifyPasswordReset(email, otp, newPassword);
+            } else {
+                throw new ApiClientException(response.statusCode(),
+                        "Password reset verification failed (HTTP " + response.statusCode() + ").");
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error verifying password reset: " + ex.getMessage(), ex);
+        }
+    }
+
+    private OtpResponse retryVerifyPasswordReset(String email, String otp, String newPassword) throws ApiClientException {
+        try {
+            VerifyPasswordResetOtpRequest request = new VerifyPasswordResetOtpRequest(email, otp, newPassword);
+            String requestBody = objectMapper.writeValueAsString(request);
+
+            HttpRequest reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/auth/otp/password-reset/verify"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header(csrfHeaderName, csrfToken != null ? csrfToken : "")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(reqBuilder, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                return objectMapper.readValue(response.body(), OtpResponse.class);
+            } else {
+                String errorMsg = parseErrorMessage(response.body(), "Password reset verification failed.");
+                throw new ApiClientException(response.statusCode(), errorMsg);
+            }
+        } catch (IOException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ApiClientException(0, "Network error retrying password reset verification: " + ex.getMessage(), ex);
+        }
     }
 }

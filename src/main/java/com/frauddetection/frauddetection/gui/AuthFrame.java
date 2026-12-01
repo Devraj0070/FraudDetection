@@ -54,6 +54,8 @@ public class AuthFrame extends BaseAppFrame {
 
     private static final String CARD_LOGIN = "CARD_LOGIN";
     private static final String CARD_REGISTER = "CARD_REGISTER";
+    private static final String CARD_OTP_LOGIN = "CARD_OTP_LOGIN";
+    private static final String CARD_OTP_REGISTRATION = "CARD_OTP_REGISTRATION";
 
     // Design Tokens
     public static final Color COLOR_OBSIDIAN_BG = new Color(18, 41, 29);       // #0B0C10
@@ -109,6 +111,19 @@ public class AuthFrame extends BaseAppFrame {
     private final JButton btnToggleRegConfirmPass = createEyeToggleButton();
     private final JButton btnRegSubmit = createPillActionButton("CREATE ACCOUNT");
     private final JLabel lblRegAlert = createAlertLabel();
+
+    // OTP Verification Components
+    private OtpVerificationPanel otpLoginPanel;
+    private OtpVerificationPanel otpRegisterPanel;
+
+    // State for OTP flows
+    private String currentUsername;
+    private String currentEmail;
+    private String currentPassword;
+    private String currentRegisterPassword;
+
+    // Password Reset Dialog
+    private PasswordResetDialog passwordResetDialog;
 
     public AuthFrame(SafePayApiClient apiClient, Consumer<AuthResponse> onLoginSuccess) {
         super("SafePay — AI-Powered Fraud Detection System");
@@ -184,10 +199,16 @@ public class AuthFrame extends BaseAppFrame {
         // --- LEFT PANE: BrandPane ---
         mainContainer.add(brandPane);
 
-        // --- RIGHT PANE: Form Switcher (Login / Register) ---
+        // --- RIGHT PANE: Form Switcher (Login / Register / OTP) ---
         cardsPanel.setOpaque(false);
         cardsPanel.add(buildLoginCard(), CARD_LOGIN);
         cardsPanel.add(buildRegisterCard(), CARD_REGISTER);
+
+        // Initialize OTP panels
+        otpLoginPanel = new OtpVerificationPanel();
+        otpRegisterPanel = new OtpVerificationPanel();
+        cardsPanel.add(otpLoginPanel, CARD_OTP_LOGIN);
+        cardsPanel.add(otpRegisterPanel, CARD_OTP_REGISTRATION);
 
         mainContainer.add(cardsPanel);
 
