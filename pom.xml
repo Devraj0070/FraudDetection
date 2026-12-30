@@ -37,7 +37,6 @@
 
 	<properties>
 		<java.version>25</java.version>
-		<exec.mainClass>com.frauddetection.frauddetection.gui.FraudDetectionGuiApp</exec.mainClass>
 	</properties>
 
 	<dependencies>

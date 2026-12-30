@@ -203,6 +203,8 @@ CREATE TABLE IF NOT EXISTS funds_reservations (
     CONSTRAINT fk_funds_reservations_transaction FOREIGN KEY (transaction_id) REFERENCES transactions(id),
     INDEX idx_reservations_account_status (account_id, status),
     INDEX idx_reservations_transaction (transaction_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- =============================================================================
 -- 8. Table: otp_records (Phase E: OTP-Based Authentication)
 -- =============================================================================
@@ -224,3 +226,115 @@ CREATE TABLE IF NOT EXISTS otp_records (
     INDEX idx_otp_email_purpose (email, purpose),
     INDEX idx_otp_expires_at (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================================================================
+-- 9. Unique Constraints for Uniqueness (DB-01)
+-- =============================================================================
+
+-- users.username UNIQUE
+SET @tablename = "users";
+SET @constraintname = "uk_users_username";
+SET @preparedStatement = (SELECT IF(
+  (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+    WHERE table_schema = @dbname AND table_name = @tablename AND constraint_name = @constraintname AND constraint_type = "UNIQUE"
+  ) > 0,
+  "SELECT 'Constraint uk_users_username already exists';",
+  "ALTER TABLE users ADD CONSTRAINT uk_users_username UNIQUE (username);"
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- users.email UNIQUE
+SET @constraintname = "uk_users_email";
+SET @preparedStatement = (SELECT IF(
+  (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+    WHERE table_schema = @dbname AND table_name = @tablename AND constraint_name = @constraintname AND constraint_type = "UNIQUE"
+  ) > 0,
+  "SELECT 'Constraint uk_users_email already exists';",
+  "ALTER TABLE users ADD CONSTRAINT uk_users_email UNIQUE (email);"
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- accounts.account_number UNIQUE
+SET @tablename = "accounts";
+SET @constraintname = "uk_accounts_account_number";
+SET @preparedStatement = (SELECT IF(
+  (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+    WHERE table_schema = @dbname AND table_name = @tablename AND constraint_name = @constraintname AND constraint_type = "UNIQUE"
+  ) > 0,
+  "SELECT 'Constraint uk_accounts_account_number already exists';",
+  "ALTER TABLE accounts ADD CONSTRAINT uk_accounts_account_number UNIQUE (account_number);"
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- =============================================================================
+-- 10. Monetary Precision Standardization (DB-02)
+-- =============================================================================
+
+SET @tablename = "accounts";
+SET @preparedStatement = CONCAT("ALTER TABLE ", @tablename, " MODIFY COLUMN balance DECIMAL(19,2) NOT NULL;");
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @tablename = "transactions";
+SET @preparedStatement = CONCAT("ALTER TABLE ", @tablename, " MODIFY COLUMN amount DECIMAL(19,2) NOT NULL;");
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- =============================================================================
+-- 11. Operational Indexes (DB-03)
+-- =============================================================================
+
+-- transactions status and time index
+SET @tablename = "transactions";
+SET @idxname = "idx_transactions_status_time";
+SET @preparedStatement = (SELECT IF(
+  (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS
+    WHERE table_schema = @dbname AND table_name = @tablename AND index_name = @idxname
+  ) > 0,
+  "SELECT 'Index idx_transactions_status_time already exists';",
+  "ALTER TABLE transactions ADD INDEX idx_transactions_status_time (status, transaction_time);"
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- transactions account and time index
+SET @idxname = "idx_transactions_account_time";
+SET @preparedStatement = (SELECT IF(
+  (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS
+    WHERE table_schema = @dbname AND table_name = @tablename AND index_name = @idxname
+  ) > 0,
+  "SELECT 'Index idx_transactions_account_time already exists';",
+  "ALTER TABLE transactions ADD INDEX idx_transactions_account_time (account_id, transaction_time);"
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- accounts user_id index
+SET @tablename = "accounts";
+SET @idxname = "idx_accounts_user";
+SET @preparedStatement = (SELECT IF(
+  (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS
+    WHERE table_schema = @dbname AND table_name = @tablename AND index_name = @idxname
+  ) > 0,
+  "SELECT 'Index idx_accounts_user already exists';",
+  "ALTER TABLE accounts ADD INDEX idx_accounts_user (user_id);"
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;

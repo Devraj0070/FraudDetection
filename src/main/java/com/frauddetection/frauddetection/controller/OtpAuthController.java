@@ -110,8 +110,14 @@ public class OtpAuthController {
             }
 
             // Check if resend is allowed (60-second cooldown)
-            // For registration initiate, we don't have a user yet, so we skip the check on first attempt
-            // But if user data was somehow partially stored, we should check
+            boolean resendAllowed = otpService.isResendAllowedByEmail(email, OtpPurpose.REGISTRATION);
+            if (!resendAllowed) {
+                long secondsRemaining = otpService.getSecondsUntilResendAllowedByEmail(email, OtpPurpose.REGISTRATION);
+                return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                        .body(new OtpResponse(false,
+                                String.format("Please wait %d seconds before requesting another code.", secondsRemaining),
+                                secondsRemaining));
+            }
 
             // Generate and send OTP
             // We pass a temporary User object with the email for OTP generation
@@ -157,7 +163,14 @@ public class OtpAuthController {
             String email = request.email().trim().toLowerCase();
             String otp = request.otp().trim();
 
-            // Verify OTP by email (password reset uses email-based lookup before user is known)
+            // SEC-07: Validate registration request details before consuming the OTP
+            if (request.username() == null || request.username().isBlank() ||
+                request.password() == null || request.password().length() < 6) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(new AuthResponse(false, "Invalid registration details.", null, null, null, null));
+            }
+
+            // Verify OTP by email
             boolean verified = otpService.verifyAndConsumeOtpByEmail(email, otp, OtpPurpose.REGISTRATION);
 
             if (!verified) {
@@ -468,15 +481,15 @@ public class OtpAuthController {
 
     /**
      * Resend OTP for login.
-     * Respects 60-second cooldown.
+     * Respects 60-second cooldown and requires valid password authentication.
      */
     @PostMapping("/login/resend")
     public ResponseEntity<OtpResponse> resendLoginOtp(
             @RequestBody GenerateLoginOtpRequest request) {
 
-        if (request == null || request.username() == null) {
+        if (request == null || request.username() == null || request.password() == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new OtpResponse(false, "Username is required.", 0));
+                    .body(new OtpResponse(false, "Username and password are required.", 0));
         }
 
         try {
@@ -485,10 +498,15 @@ public class OtpAuthController {
             var userOpt = userRepository.findByUsername(username);
             if (userOpt.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(new OtpResponse(false, "User not found.", 0));
+                        .body(new OtpResponse(false, "Invalid username or password.", 0));
             }
 
             User user = userOpt.get();
+
+            if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(new OtpResponse(false, "Invalid username or password.", 0));
+            }
 
             // Check resend cooldown
             boolean resendAllowed = otpService.isResendAllowed(user, OtpPurpose.LOGIN);

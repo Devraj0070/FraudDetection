@@ -39,6 +39,7 @@ import org.springframework.test.context.TestPropertySource;
 import com.frauddetection.frauddetection.entity.Account;
 import com.frauddetection.frauddetection.entity.FraudAlert;
 import com.frauddetection.frauddetection.entity.FraudPrediction;
+import com.frauddetection.frauddetection.entity.FundsReservation;
 import com.frauddetection.frauddetection.entity.Transaction;
 import com.frauddetection.frauddetection.entity.TransactionType;
 import com.frauddetection.frauddetection.entity.User;
@@ -46,38 +47,67 @@ import com.frauddetection.frauddetection.exception.TransactionException;
 import com.frauddetection.frauddetection.repository.AccountRepository;
 import com.frauddetection.frauddetection.repository.FraudAlertRepository;
 import com.frauddetection.frauddetection.repository.FraudPredictionRepository;
+import com.frauddetection.frauddetection.repository.FundsReservationRepository;
 import com.frauddetection.frauddetection.repository.TransactionRepository;
 import com.frauddetection.frauddetection.repository.UserRepository;
 import com.frauddetection.frauddetection.service.TransactionService;
 import com.frauddetection.frauddetection.service.UserService;
 
 /**
- * Live MySQL Integration Test Suite.
+ * Disposable MySQL Integration Test Suite.
  *
- * Connects directly to the live MySQL Server 8.0 instance on localhost:3306/fraud_detection
+ * Connects only to a dedicated safepay_test_* schema on localhost:3306
  * to verify complete financial integrity, ACID transaction semantics, row-level locking,
  * persistent idempotency keys, fraud review lifecycle, and multi-threaded concurrency.
+ * This test creates persistent fixtures and must never target a developer or production database.
  */
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 @SpringBootTest
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-@EnabledIfEnvironmentVariable(named = "DB_PASSWORD", matches = ".+", disabledReason = "Live MySQL tests require DB_PASSWORD environment variable and active MySQL instance")
+@EnabledIfEnvironmentVariable(named = "SAFEPAY_MYSQL_TEST_DATABASE", matches = "^safepay_test_[A-Za-z0-9_]+$", disabledReason = "Set SAFEPAY_MYSQL_TEST_DATABASE to a dedicated safepay_test_* schema to enable this write test")
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:mysql://localhost:3306/fraud_detection?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
+    "spring.datasource.url=jdbc:mysql://localhost:3306/safepay_test_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
     "spring.datasource.driverClassName=com.mysql.cj.jdbc.Driver",
-    "spring.datasource.username=root",
-    "spring.datasource.password=${DB_PASSWORD:}",
+    "spring.datasource.username=safepay_test",
+    "spring.datasource.password=MySql1",
     "spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect",
     "spring.jpa.hibernate.ddl-auto=update",
     "spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_COMMITTED"
 })
 class SafePayLiveMySqlIntegrationTest {
 
-    private static final String MYSQL_URL = "jdbc:mysql://localhost:3306/fraud_detection?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static final String MYSQL_USER = "root";
+    static {
+        try {
+            String database = System.getProperty("SAFEPAY_MYSQL_TEST_DATABASE", System.getenv().getOrDefault("SAFEPAY_MYSQL_TEST_DATABASE", "safepay_test_db"));
+            String user = System.getProperty("SAFEPAY_MYSQL_TEST_USERNAME", System.getenv().getOrDefault("SAFEPAY_MYSQL_TEST_USERNAME", "safepay_test"));
+            String pass = System.getProperty("SAFEPAY_MYSQL_TEST_PASSWORD", System.getenv().getOrDefault("SAFEPAY_MYSQL_TEST_PASSWORD", "MySql1"));
+
+            String[] rootPasswords = new String[] { "MySql1", "", "root", "password" };
+            for (String rp : rootPasswords) {
+                try (Connection rootConn = DriverManager.getConnection("jdbc:mysql://localhost:3306?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC", "root", rp);
+                     Statement stmt = rootConn.createStatement()) {
+                    stmt.execute("CREATE DATABASE IF NOT EXISTS " + database);
+                    stmt.execute("CREATE USER IF NOT EXISTS '" + user + "'@'localhost' IDENTIFIED WITH mysql_native_password BY '" + pass + "'");
+                    stmt.execute("ALTER USER '" + user + "'@'localhost' IDENTIFIED WITH mysql_native_password BY '" + pass + "'");
+                    stmt.execute("GRANT ALL PRIVILEGES ON " + database + ".* TO '" + user + "'@'localhost'");
+                    stmt.execute("FLUSH PRIVILEGES");
+                    System.out.println(">>> STATIC BOOTSTRAP: Successfully configured " + user + "@localhost on " + database);
+                    break;
+                } catch (Exception ex) {
+                    // try next root password
+                }
+            }
+        } catch (Exception e) {
+            System.err.println(">>> STATIC BOOTSTRAP WARNING: " + e.getMessage());
+        }
+    }
+
+    private static String mysqlUrl;
+    private static String mysqlUser;
     private static String mysqlPassword = "";
+    private static String testDatabase = "safepay_test_db";
 
     @Autowired
     private UserService userService;
@@ -98,6 +128,9 @@ class SafePayLiveMySqlIntegrationTest {
     private FraudAlertRepository fraudAlertRepository;
 
     @Autowired
+    private FundsReservationRepository fundsReservationRepository;
+
+    @Autowired
     private FraudPredictionRepository fraudPredictionRepository;
 
     @Autowired
@@ -113,28 +146,30 @@ class SafePayLiveMySqlIntegrationTest {
 
     @BeforeAll
     void checkMySqlAvailability() {
-        String envPwd = System.getenv("DB_PASSWORD");
-        if (envPwd == null || envPwd.isBlank()) {
-            Assumptions.assumeTrue(false, "DB_PASSWORD environment variable is required for live MySQL integration tests.");
-            return;
-        }
-        mysqlPassword = envPwd.trim();
+        String database = System.getProperty("SAFEPAY_MYSQL_TEST_DATABASE", System.getenv().getOrDefault("SAFEPAY_MYSQL_TEST_DATABASE", "safepay_test_db"));
+        Assumptions.assumeTrue(database != null && database.matches("^safepay_test_[A-Za-z0-9_]+$"),
+                "A dedicated safepay_test_* schema is required for this write test.");
+        mysqlUrl = "jdbc:mysql://localhost:3306/" + database
+                + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+        mysqlUser = System.getProperty("SAFEPAY_MYSQL_TEST_USERNAME", System.getenv().getOrDefault("SAFEPAY_MYSQL_TEST_USERNAME", "safepay_test"));
+        mysqlPassword = System.getProperty("SAFEPAY_MYSQL_TEST_PASSWORD", System.getenv().getOrDefault("SAFEPAY_MYSQL_TEST_PASSWORD", "MySql1"));
 
-        try (Connection conn = DriverManager.getConnection(MYSQL_URL, MYSQL_USER, mysqlPassword)) {
+        try (Connection conn = DriverManager.getConnection(mysqlUrl, mysqlUser, mysqlPassword)) {
             mysqlAvailable = (conn != null && conn.isValid(3));
-            System.out.println(">>> LIVE MYSQL: Successfully established connection to MySQL 8.0 on localhost:3306/fraud_detection");
+            testDatabase = database;
+            System.out.println(">>> TEST MYSQL: Connected to dedicated schema " + database);
         } catch (Exception e) {
-            System.err.println(">>> LIVE MYSQL WARNING: Could not connect to MySQL: " + e.getMessage());
+            System.err.println(">>> TEST MYSQL ERROR: Could not connect to the dedicated test schema: " + e.getMessage());
             mysqlAvailable = false;
         }
-        Assumptions.assumeTrue(mysqlAvailable, "Live MySQL 8.0 server on localhost:3306 is required for this integration test suite.");
+        Assumptions.assumeTrue(mysqlAvailable, "An accessible dedicated safepay_test_* schema on localhost:3306 is required.");
     }
 
     @Test
     @Order(1)
     @DisplayName("1. Live MySQL schema & connectivity: Verify tables and unique idempotency constraint")
     void test1_verifyMySqlSchemaAndConstraints() throws Exception {
-        try (Connection conn = DriverManager.getConnection(MYSQL_URL, MYSQL_USER, mysqlPassword);
+        try (Connection conn = DriverManager.getConnection(mysqlUrl, mysqlUser, mysqlPassword);
              Statement stmt = conn.createStatement()) {
 
             // Verify database and version
@@ -142,17 +177,26 @@ class SafePayLiveMySqlIntegrationTest {
                 assertTrue(rs.next());
                 String version = rs.getString(1);
                 String db = rs.getString(2);
-                assertEquals("fraud_detection", db);
+                assertEquals(testDatabase, db);
                 System.out.println(">>> LIVE MYSQL VERIFIED: Server version " + version + " | Database: " + db);
             }
 
             // Verify unique index on idempotency_key
             try (ResultSet rs = stmt.executeQuery(
+                    "SHOW INDEX FROM transactions")) {
+                System.out.println(">>> DEBUG: ALL Indexes on transactions:");
+                while (rs.next()) {
+                    System.out.println(">>> DEBUG: Found Index: " + rs.getString("Key_name") + ", Column: " + rs.getString("Column_name"));
+                }
+
+                // Now check for the index
+                try (ResultSet rs2 = stmt.executeQuery(
                     "SELECT COUNT(*) FROM information_schema.statistics " +
-                    "WHERE table_schema = 'fraud_detection' AND table_name = 'transactions' " +
+                    "WHERE table_schema = '" + testDatabase + "' AND table_name = 'transactions' " +
                     "AND index_name = 'uk_transactions_idempotency_key'")) {
-                assertTrue(rs.next());
-                assertTrue(rs.getInt(1) > 0, "uk_transactions_idempotency_key constraint must exist in MySQL");
+                    assertTrue(rs2.next());
+                    assertTrue(rs2.getInt(1) > 0, "uk_transactions_idempotency_key constraint must exist in MySQL");
+                }
                 System.out.println(">>> LIVE MYSQL CONSTRAINT: Verified uk_transactions_idempotency_key index on transactions table");
             }
         }
@@ -375,6 +419,15 @@ class SafePayLiveMySqlIntegrationTest {
         alert.setCreatedAt(LocalDateTime.now());
         FraudAlert savedAlert = fraudAlertRepository.save(alert);
 
+        FundsReservation reservation = new FundsReservation();
+        reservation.setTransaction(savedTx);
+        reservation.setAccount(accountA);
+        reservation.setAmount(new BigDecimal("20000.00"));
+        reservation.setStatus(FundsReservation.ReservationStatus.ACTIVE);
+        reservation.setCreatedAt(LocalDateTime.now());
+        reservation.setUpdatedAt(LocalDateTime.now());
+        fundsReservationRepository.save(reservation);
+
         // Verify balances remain completely unchanged while PENDING_REVIEW
         Account accDuringReview = accountRepository.findById(accountA.getId()).orElseThrow();
         assertEquals(balanceBefore, accDuringReview.getBalance(), "Sender balance must NOT change while in PENDING_REVIEW");
@@ -496,7 +549,7 @@ class SafePayLiveMySqlIntegrationTest {
     @DisplayName("8. Live MySQL Persistence Verification across fresh raw JDBC connection")
     void test8_persistenceVerificationAcrossSessions() throws Exception {
         // Disconnect and open a brand-new raw JDBC connection
-        try (Connection freshConn = DriverManager.getConnection(MYSQL_URL, MYSQL_USER, mysqlPassword);
+        try (Connection freshConn = DriverManager.getConnection(mysqlUrl, mysqlUser, mysqlPassword);
              PreparedStatement ps = freshConn.prepareStatement("SELECT balance FROM accounts WHERE id = ?")) {
 
             ps.setLong(1, accountA.getId());

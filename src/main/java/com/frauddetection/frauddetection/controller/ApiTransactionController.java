@@ -167,6 +167,11 @@ public class ApiTransactionController {
         String idempotencyKey = (request.idempotencyKey() != null && !request.idempotencyKey().isBlank())
                 ? request.idempotencyKey().trim()
                 : (idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank() ? idempotencyKeyHeader.trim() : null);
+        if (idempotencyKey != null && idempotencyKey.length() > 128) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new TransactionResponse(
+                    false, "Idempotency key exceeds the maximum supported length.", null,
+                    request.amount(), type.name(), null, null, null, null, null, null));
+        }
 
         FraudPrediction fraudPrediction;
         try {
@@ -214,7 +219,9 @@ public class ApiTransactionController {
             }
         } catch (TransactionException ex) {
             log.warn("Transaction validation notice for user {}: {}", username, ex.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new TransactionResponse(
+            HttpStatus errorStatus = ex.getMessage() != null && ex.getMessage().startsWith("Idempotency key")
+                    ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+            return ResponseEntity.status(errorStatus).body(new TransactionResponse(
                     false,
                     ex.getMessage(),
                     null, request.amount(), type.name(), "DECLINED", null,
@@ -234,6 +241,19 @@ public class ApiTransactionController {
                 Optional<Transaction> existingOpt = transactionRepository.findByIdempotencyKey(idempotencyKey.trim());
                 if (existingOpt.isPresent()) {
                     Transaction existingTx = existingOpt.get();
+                    Long existingOwnerId = existingTx.getAccount() != null && existingTx.getAccount().getUser() != null
+                            ? existingTx.getAccount().getUser().getId() : null;
+                    if (existingOwnerId == null || user.getId() == null || !user.getId().equals(existingOwnerId)) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT).body(new TransactionResponse(
+                                false, "Idempotency key cannot be reused.", null, null, null, null, null, null, null, null, null));
+                    }
+                    Account requestedSender = accountRepository.findTopByUserOrderByIdAsc(user).orElse(null);
+                    if (!TransactionService.matchesIdempotentPayload(
+                            existingTx, requestedSender, request.amount(), type, request.receiverAccountNumber())) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT).body(new TransactionResponse(
+                                false, "Idempotency key was already used with a different transaction payload.",
+                                null, null, null, null, null, null, null, null, null));
+                    }
                     String status = existingTx.getStatus() != null ? existingTx.getStatus() : "APPROVED";
                     boolean isApproved = "APPROVED".equalsIgnoreCase(status);
                     boolean isPendingReview = "PENDING_REVIEW".equalsIgnoreCase(status);

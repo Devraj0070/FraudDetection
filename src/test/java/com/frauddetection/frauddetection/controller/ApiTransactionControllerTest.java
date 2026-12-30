@@ -362,6 +362,37 @@ class ApiTransactionControllerTest {
         assertEquals("Transaction failed: account locked", res.getBody().message());
     }
 
+    @Test
+    @DisplayName("idempotency uniqueness fallback rejects another user's stored transaction")
+    void createTransaction_idempotencyRaceDoesNotExposeOtherUsersTransaction() {
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getName()).thenReturn("testuser");
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(transactionService.processPayment(eq(testUser), eq(new BigDecimal("500.00")),
+                eq(TransactionType.PAYMENT), any(), any(), any(), eq("shared-key")))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("unique idempotency key"));
+
+        User otherUser = new User();
+        otherUser.setId(2L);
+        Account otherAccount = new Account();
+        otherAccount.setUser(otherUser);
+        Transaction existing = new Transaction();
+        existing.setId(999L);
+        existing.setAccount(otherAccount);
+        existing.setAmount(new BigDecimal("500.00"));
+        existing.setTransactionType(TransactionType.PAYMENT);
+        when(transactionRepository.findByIdempotencyKey("shared-key")).thenReturn(Optional.of(existing));
+
+        ResponseEntity<TransactionResponse> response = controller.createTransaction(
+                new TransactionRequest(new BigDecimal("500.00"), "PAYMENT", null, "shared-key"),
+                null, authentication, mockRequest);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertFalse(response.getBody().success());
+        assertEquals(null, response.getBody().transactionId());
+        assertEquals(null, response.getBody().amount());
+    }
+
     // =========================================================================
     // GET /api/transactions Tests
     // =========================================================================

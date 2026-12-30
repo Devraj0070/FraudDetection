@@ -20,11 +20,11 @@ import com.frauddetection.frauddetection.repository.UserRepository;
  * Seeds initial demo accounts and administrator credentials for local development,
  * demonstration, and test environments.
  *
- * Gated to 'dev', 'demo', 'default', and 'test' Spring profiles to strictly prevent
- * default hardcoded credentials from being initialized in production environments.
+ * Gated to explicit development, demo, and test profiles to prevent demo credentials
+ * from being initialized by an unprofiled application startup.
  */
 @Component
-@Profile({"dev", "demo", "default", "test", "h2"})
+@Profile({"dev", "demo", "test", "h2"})
 public class DataInitializer implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);

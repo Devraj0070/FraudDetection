@@ -66,6 +66,15 @@ public interface OtpRecordRepository extends JpaRepository<OtpRecord, Long> {
     void deleteConsumedOtpsBefore(@Param("beforeTime") Instant beforeTime);
 
     /**
+     * Atomically increment failed attempts.
+     * Uses direct update to ensure atomicity and prevent lost updates.
+     */
+    @Modifying
+    @Transactional
+    @Query("UPDATE OtpRecord o SET o.failedAttempts = o.failedAttempts + 1 WHERE o.id = :id")
+    int incrementFailedAttempts(@Param("id") Long id);
+
+    /**
      * Atomically mark OTP as consumed.
      * Uses direct update to ensure atomicity and prevent missed updates.
      */

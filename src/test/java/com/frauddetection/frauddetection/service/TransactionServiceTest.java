@@ -100,6 +100,88 @@ class TransactionServiceTest {
     }
 
     @Test
+    void shouldReturnStoredResultForSameUserAndSameIdempotentPayload() {
+        user.setId(7L);
+        account.setUser(user);
+        Transaction existing = new Transaction();
+        existing.setAccount(account);
+        existing.setAmount(new BigDecimal("25.00"));
+        existing.setTransactionType(TransactionType.PAYMENT);
+        existing.setIdempotencyKey("same-key");
+        FraudPrediction stored = new FraudPrediction();
+        stored.setTransaction(existing);
+        when(transactionRepository.findByIdempotencyKey("same-key")).thenReturn(Optional.of(existing));
+        when(fraudPredictionRepository.findByTransaction(existing)).thenReturn(Optional.of(stored));
+
+        FraudPrediction result = transactionService.processPayment(
+                user, new BigDecimal("25.0"), TransactionType.PAYMENT, null, "ip", "agent", "same-key");
+
+        assertEquals(stored, result);
+        verify(fraudPredictionService, never()).predict(any(Transaction.class));
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
+    void shouldRejectSameUserAndKeyWithDifferentPayload() {
+        user.setId(7L);
+        account.setUser(user);
+        Transaction existing = new Transaction();
+        existing.setAccount(account);
+        existing.setAmount(new BigDecimal("500.00"));
+        existing.setTransactionType(TransactionType.PAYMENT);
+        when(transactionRepository.findByIdempotencyKey("same-key")).thenReturn(Optional.of(existing));
+
+        TransactionException mismatch = assertThrows(TransactionException.class, () -> transactionService.processPayment(
+                user, new BigDecimal("5000.00"), TransactionType.TRANSFER, "ACC-OTHER", "ip", "agent", "same-key"));
+        assertTrue(mismatch.getMessage().contains("different transaction payload"));
+
+        verify(fraudPredictionService, never()).predict(any(Transaction.class));
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
+    void shouldRejectSameUserAndKeyWhenSourceAccountDiffers() {
+        user.setId(7L);
+        account.setUser(user);
+        Account originalSender = new Account();
+        originalSender.setId(2L);
+        originalSender.setUser(user);
+        originalSender.setAccountNumber("ACC-ORIGINAL");
+        originalSender.setStatus("ACTIVE");
+        Transaction existing = new Transaction();
+        existing.setAccount(originalSender);
+        existing.setAmount(new BigDecimal("25.00"));
+        existing.setTransactionType(TransactionType.PAYMENT);
+        when(transactionRepository.findByIdempotencyKey("same-key")).thenReturn(Optional.of(existing));
+
+        TransactionException mismatch = assertThrows(TransactionException.class, () -> transactionService.processPayment(
+                user, new BigDecimal("25.00"), TransactionType.PAYMENT, null, "ip", "agent", "same-key"));
+
+        assertTrue(mismatch.getMessage().contains("different transaction payload"));
+        verify(fraudPredictionRepository, never()).findByTransaction(existing);
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
+    void shouldRejectDifferentUserReusingIdempotencyKey() {
+        User otherUser = new User();
+        otherUser.setId(99L);
+        user.setId(7L);
+        Account otherAccount = new Account();
+        otherAccount.setUser(otherUser);
+        Transaction existing = new Transaction();
+        existing.setAccount(otherAccount);
+        existing.setAmount(new BigDecimal("25.00"));
+        existing.setTransactionType(TransactionType.PAYMENT);
+        when(transactionRepository.findByIdempotencyKey("shared-key")).thenReturn(Optional.of(existing));
+
+        assertThrows(TransactionException.class, () -> transactionService.processPayment(
+                user, new BigDecimal("25.00"), TransactionType.PAYMENT, null, "ip", "agent", "shared-key"));
+        verify(fraudPredictionRepository, never()).findByTransaction(existing);
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
     void shouldDebitApprovedLegitimatePaymentAfterPrediction() {
         when(fraudPredictionService.predict(any(Transaction.class)))
                 .thenReturn(new FraudPredictionResult("LEGITIMATE", 0.02, "Random Forest"));
@@ -957,6 +1039,57 @@ class TransactionServiceTest {
         verify(accountRepository).save(account);
         verify(accountRepository).save(receiver);
         verify(fraudAlertRepository).save(alert);
+    }
+
+    @Test
+    void shouldRejectApprovalWhenOutflowReservationIsMissing() {
+        User admin = new User();
+        admin.setId(99L);
+
+        Transaction pendingTx = new Transaction();
+        pendingTx.setId(507L);
+        pendingTx.setAmount(new BigDecimal("35.00"));
+        pendingTx.setTransactionType(TransactionType.PAYMENT);
+        pendingTx.setStatus("PENDING_REVIEW");
+        pendingTx.setAccount(account);
+
+        when(transactionRepository.findByIdWithLock(507L)).thenReturn(Optional.of(pendingTx));
+        when(accountRepository.findByIdWithLock(1L)).thenReturn(Optional.of(account));
+        when(fundsReservationRepository.findByTransactionWithLock(pendingTx)).thenReturn(Optional.empty());
+
+        assertThrows(TransactionException.class, () ->
+                transactionService.approveTransaction(507L, admin, "Missing reservation")
+        );
+
+        assertEquals(new BigDecimal("100.00"), account.getBalance());
+        assertEquals("PENDING_REVIEW", pendingTx.getStatus());
+        verify(accountRepository, never()).save(any(Account.class));
+        verify(transactionRepository, never()).save(pendingTx);
+    }
+
+    @Test
+    void shouldRejectApprovalWhenAmountExceedsTransactionLimit() {
+        User admin = new User();
+        admin.setId(99L);
+
+        Transaction pendingTx = new Transaction();
+        pendingTx.setId(508L);
+        pendingTx.setAmount(new BigDecimal("50000.01"));
+        pendingTx.setTransactionType(TransactionType.CASH_OUT);
+        pendingTx.setStatus("PENDING_REVIEW");
+        pendingTx.setAccount(account);
+
+        when(transactionRepository.findByIdWithLock(508L)).thenReturn(Optional.of(pendingTx));
+
+        assertThrows(TransactionException.class, () ->
+                transactionService.approveTransaction(508L, admin, "Over limit")
+        );
+
+        assertEquals(new BigDecimal("100.00"), account.getBalance());
+        assertEquals("PENDING_REVIEW", pendingTx.getStatus());
+        verify(accountRepository, never()).save(any(Account.class));
+        verify(fundsReservationRepository, never()).findByTransactionWithLock(pendingTx);
+        verify(transactionRepository, never()).save(pendingTx);
     }
 
     @Test

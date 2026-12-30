@@ -49,7 +49,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest
 class ApiAuthControllerIntegrationTest {
 
-    private static final Set<String> TEST_USERNAMES = Set.of("swing_test_user", "swing_reg_user");
+    private static final Set<String> TEST_USERNAMES = Set.of("auth_test_user", "auth_reg_user");
 
     @Autowired
     private WebApplicationContext context;
@@ -135,7 +135,7 @@ class ApiAuthControllerIntegrationTest {
     @Test
     @DisplayName("POST /api/auth/register without CSRF token is rejected with 403 Forbidden")
     void register_withoutCsrfToken_isForbidden() throws Exception {
-        RegisterRequest registerRequest = new RegisterRequest("swing_reg_user", "reg@test.com", "Password@123");
+        RegisterRequest registerRequest = new RegisterRequest("auth_reg_user", "reg@test.com", "Password@123");
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -156,7 +156,7 @@ class ApiAuthControllerIntegrationTest {
         Cookie xsrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
 
         // Step 2: Register new user with valid CSRF header and cookie
-        RegisterRequest regRequest = new RegisterRequest("swing_reg_user", "reg@test.com", "Password@123");
+        RegisterRequest regRequest = new RegisterRequest("auth_reg_user", "reg@test.com", "Password@123");
         MvcResult regResult = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(xsrfCookie)
@@ -164,7 +164,7 @@ class ApiAuthControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(regRequest)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.username").value("swing_reg_user"))
+                .andExpect(jsonPath("$.username").value("auth_reg_user"))
                 .andReturn();
 
         AuthResponse regAuth = objectMapper.readValue(regResult.getResponse().getContentAsString(), AuthResponse.class);
@@ -172,7 +172,7 @@ class ApiAuthControllerIntegrationTest {
         assertNotNull(regAuth.accountNumber(), "Account number must be generated upon registration");
 
         // Step 3: Attempt login with invalid password -> 401 Unauthorized
-        LoginRequest badLogin = new LoginRequest("swing_reg_user", "WrongPassword");
+        LoginRequest badLogin = new LoginRequest("auth_reg_user", "WrongPassword");
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(xsrfCookie)
@@ -182,7 +182,7 @@ class ApiAuthControllerIntegrationTest {
                 .andExpect(jsonPath("$.success").value(false));
 
         // Step 4: Login with correct credentials -> 200 OK + Session
-        LoginRequest goodLogin = new LoginRequest("swing_reg_user", "Password@123");
+        LoginRequest goodLogin = new LoginRequest("auth_reg_user", "Password@123");
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(xsrfCookie)
@@ -190,7 +190,7 @@ class ApiAuthControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(goodLogin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.username").value("swing_reg_user"))
+                .andExpect(jsonPath("$.username").value("auth_reg_user"))
                 .andExpect(jsonPath("$.role").value("USER"))
                 .andReturn();
 
@@ -203,7 +203,7 @@ class ApiAuthControllerIntegrationTest {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.username").value("swing_reg_user"));
+                .andExpect(jsonPath("$.username").value("auth_reg_user"));
 
         // Step 6: Logout with session and CSRF
         mockMvc.perform(post("/api/auth/logout")
@@ -225,8 +225,8 @@ class ApiAuthControllerIntegrationTest {
     void duplicateRegistration_returnsBadRequest() throws Exception {
         // Create initial user
         User user = new User();
-        user.setUsername("swing_test_user");
-        user.setEmail("swing_test@example.com");
+        user.setUsername("auth_test_user");
+        user.setEmail("auth_test@example.com");
         user.setPassword("Secret@123");
         user.setRole("USER");
         userService.registerUser(user);
@@ -237,7 +237,7 @@ class ApiAuthControllerIntegrationTest {
         Cookie xsrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
 
         // Attempt duplicate registration
-        RegisterRequest duplicate = new RegisterRequest("swing_test_user", "another@example.com", "Password@123");
+        RegisterRequest duplicate = new RegisterRequest("auth_test_user", "another@example.com", "Password@123");
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(xsrfCookie)
@@ -289,8 +289,8 @@ class ApiAuthControllerIntegrationTest {
     @DisplayName("3. Login succeeds with valid credentials and CSRF token")
     void login_succeedsWithValidCredentialsAndCsrfToken() throws Exception {
         User user = new User();
-        user.setUsername("swing_test_user");
-        user.setEmail("swing_test@example.com");
+        user.setUsername("auth_test_user");
+        user.setEmail("auth_test@example.com");
         user.setPassword("Secret@123");
         user.setRole("USER");
         userService.registerUser(user);
@@ -299,7 +299,7 @@ class ApiAuthControllerIntegrationTest {
         CsrfResponse csrf = objectMapper.readValue(csrfResult.getResponse().getContentAsString(), CsrfResponse.class);
         Cookie xsrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
 
-        LoginRequest loginRequest = new LoginRequest("swing_test_user", "Secret@123");
+        LoginRequest loginRequest = new LoginRequest("auth_test_user", "Secret@123");
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(xsrfCookie)
@@ -307,7 +307,7 @@ class ApiAuthControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.username").value("swing_test_user"))
+                .andExpect(jsonPath("$.username").value("auth_test_user"))
                 .andExpect(jsonPath("$.role").value("USER"))
                 .andReturn();
 
@@ -319,8 +319,8 @@ class ApiAuthControllerIntegrationTest {
     @DisplayName("4. Login fails appropriately with an invalid password")
     void login_failsAppropriatelyWithInvalidPassword() throws Exception {
         User user = new User();
-        user.setUsername("swing_test_user");
-        user.setEmail("swing_test@example.com");
+        user.setUsername("auth_test_user");
+        user.setEmail("auth_test@example.com");
         user.setPassword("Secret@123");
         user.setRole("USER");
         userService.registerUser(user);
@@ -329,7 +329,7 @@ class ApiAuthControllerIntegrationTest {
         CsrfResponse csrf = objectMapper.readValue(csrfResult.getResponse().getContentAsString(), CsrfResponse.class);
         Cookie xsrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
 
-        LoginRequest badLogin = new LoginRequest("swing_test_user", "IncorrectPassword");
+        LoginRequest badLogin = new LoginRequest("auth_test_user", "IncorrectPassword");
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(xsrfCookie)
@@ -343,7 +343,7 @@ class ApiAuthControllerIntegrationTest {
     @Test
     @DisplayName("5. Login POST without a valid CSRF token is rejected")
     void login_withoutValidCsrfToken_isRejectedWith403() throws Exception {
-        LoginRequest loginRequest = new LoginRequest("swing_test_user", "Secret@123");
+        LoginRequest loginRequest = new LoginRequest("auth_test_user", "Secret@123");
 
         // Without any CSRF token
         mockMvc.perform(post("/api/auth/login")
@@ -363,8 +363,8 @@ class ApiAuthControllerIntegrationTest {
     @DisplayName("6. Authenticated requests continue working with established session")
     void authenticatedRequests_continueWorkingWithSession() throws Exception {
         User user = new User();
-        user.setUsername("swing_test_user");
-        user.setEmail("swing_test@example.com");
+        user.setUsername("auth_test_user");
+        user.setEmail("auth_test@example.com");
         user.setPassword("Secret@123");
         user.setRole("USER");
         userService.registerUser(user);
@@ -373,7 +373,7 @@ class ApiAuthControllerIntegrationTest {
         CsrfResponse csrf = objectMapper.readValue(csrfResult.getResponse().getContentAsString(), CsrfResponse.class);
         Cookie xsrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
 
-        LoginRequest loginRequest = new LoginRequest("swing_test_user", "Secret@123");
+        LoginRequest loginRequest = new LoginRequest("auth_test_user", "Secret@123");
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(xsrfCookie)
@@ -390,15 +390,15 @@ class ApiAuthControllerIntegrationTest {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.username").value("swing_test_user"));
+                .andExpect(jsonPath("$.username").value("auth_test_user"));
     }
 
     @Test
     @DisplayName("7. Logout and session handling work correctly")
     void logoutAndSessionHandling_workCorrectly() throws Exception {
         User user = new User();
-        user.setUsername("swing_test_user");
-        user.setEmail("swing_test@example.com");
+        user.setUsername("auth_test_user");
+        user.setEmail("auth_test@example.com");
         user.setPassword("Secret@123");
         user.setRole("USER");
         userService.registerUser(user);
@@ -407,7 +407,7 @@ class ApiAuthControllerIntegrationTest {
         CsrfResponse csrf = objectMapper.readValue(csrfResult.getResponse().getContentAsString(), CsrfResponse.class);
         Cookie xsrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
 
-        LoginRequest loginRequest = new LoginRequest("swing_test_user", "Secret@123");
+        LoginRequest loginRequest = new LoginRequest("auth_test_user", "Secret@123");
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(xsrfCookie)

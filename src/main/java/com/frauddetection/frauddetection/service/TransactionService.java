@@ -187,10 +187,14 @@ public class TransactionService {
             java.util.Optional<Transaction> existingTxOpt = transactionRepository.findByIdempotencyKey(trimmedKey);
             if (existingTxOpt.isPresent()) {
                 Transaction existingTx = existingTxOpt.get();
-                if (existingTx.getAccount() != null && existingTx.getAccount().getUser() != null
-                        && user != null && user.getId() != null
-                        && !user.getId().equals(existingTx.getAccount().getUser().getId())) {
+                Long existingOwnerId = existingTx.getAccount() != null && existingTx.getAccount().getUser() != null
+                        ? existingTx.getAccount().getUser().getId() : null;
+                if (user == null || user.getId() == null || existingOwnerId == null
+                        || !user.getId().equals(existingOwnerId)) {
                     throw new TransactionException("Idempotency key does not belong to the authenticated user.");
+                }
+                if (!matchesIdempotentPayload(existingTx, senderRef, amount, transactionType, receiverAccountNumber)) {
+                    throw new TransactionException("Idempotency key was already used with a different transaction payload.");
                 }
                 if (fraudPredictionRepository != null) {
                     java.util.Optional<FraudPrediction> existingPred = fraudPredictionRepository.findByTransaction(existingTx);
@@ -349,6 +353,12 @@ public class TransactionService {
 
         BigDecimal amount = transaction.getAmount();
         TransactionType type = transaction.getTransactionType();
+        if (amount == null || type == null) {
+            throw new TransactionException("Transaction amount and type are required for approval.");
+        }
+        if (amount.compareTo(type.getTransactionLimit()) > 0) {
+            throw new TransactionException("Transaction exceeds the limit for " + type + ".");
+        }
 
         // Lock account(s) in consistent ascending ID order
         Account lockedSender;
@@ -393,15 +403,21 @@ public class TransactionService {
 
         // Verify that the reservation exists and is valid (for outflow transactions)
         FundsReservation reservation = null;
-        if (type != TransactionType.CASH_IN && fundsReservationRepository != null) {
-            reservation = fundsReservationRepository.findByTransactionWithLock(transaction).orElse(null);
-            if (reservation != null) {
-                if (reservation.getStatus() != ReservationStatus.ACTIVE) {
-                    throw new TransactionException("Funds reservation for transaction #" + transactionId + " is not active (status: " + reservation.getStatus() + ").");
-                }
-                if (reservation.getAmount().compareTo(amount) != 0) {
-                    throw new TransactionException("Funds reservation amount (" + reservation.getAmount() + ") does not match transaction amount (" + amount + ").");
-                }
+        if (type != TransactionType.CASH_IN) {
+            if (fundsReservationRepository == null) {
+                throw new TransactionException("Funds reservation service is unavailable for this approval.");
+            }
+            reservation = fundsReservationRepository.findByTransactionWithLock(transaction)
+                    .orElseThrow(() -> new TransactionException(
+                            "Funds reservation for transaction #" + transactionId + " is missing."));
+            if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+                throw new TransactionException("Funds reservation for transaction #" + transactionId + " is not active (status: " + reservation.getStatus() + ").");
+            }
+            if (reservation.getAmount() == null || reservation.getAmount().compareTo(amount) != 0) {
+                throw new TransactionException("Funds reservation amount does not match transaction amount.");
+            }
+            if (reservation.getAccount() == null || !reservation.getAccount().getId().equals(senderAccount.getId())) {
+                throw new TransactionException("Funds reservation account does not match the transaction sender.");
             }
         }
 
@@ -552,6 +568,28 @@ public class TransactionService {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    /** Compares only persisted, non-sensitive transaction fields; scale differences are equivalent. */
+    public static boolean matchesIdempotentPayload(
+            Transaction existing, Account requestedSender, BigDecimal amount,
+            TransactionType type, String receiverAccountNumber) {
+        if (existing == null || existing.getAccount() == null || requestedSender == null
+                || existing.getAccount().getId() == null || requestedSender.getId() == null
+                || !existing.getAccount().getId().equals(requestedSender.getId())
+                || existing.getAmount() == null || amount == null
+                || existing.getTransactionType() != type || existing.getAmount().compareTo(amount) != 0) {
+            return false;
+        }
+        String requestedReceiver = type == TransactionType.TRANSFER
+                ? normalizeAccountNumber(receiverAccountNumber) : null;
+        String storedReceiver = existing.getReceiverAccount() == null
+                ? null : normalizeAccountNumber(existing.getReceiverAccount().getAccountNumber());
+        return java.util.Objects.equals(requestedReceiver, storedReceiver);
+    }
+
+    private static String normalizeAccountNumber(String accountNumber) {
+        return accountNumber == null || accountNumber.isBlank() ? null : accountNumber.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
     private void validateAmount(BigDecimal amount) {

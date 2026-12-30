@@ -330,13 +330,13 @@ class AdminApiSecurityTest {
     }
 
     @Test
-    @DisplayName("DataInitializer proceeds with seeding under 'default' profile when users missing")
-    void dataInitializerSeedsUnderDefaultProfile() {
+    @DisplayName("DataInitializer proceeds with seeding under 'demo' profile when users missing")
+    void dataInitializerSeedsUnderDemoProfile() {
         UserRepository mockUserRepo = mock(UserRepository.class);
         AccountRepository mockAccRepo = mock(AccountRepository.class);
         PasswordEncoder mockEncoder = mock(PasswordEncoder.class);
-        MockEnvironment defaultEnv = new MockEnvironment();
-        defaultEnv.setActiveProfiles("default");
+        MockEnvironment demoEnv = new MockEnvironment();
+        demoEnv.setActiveProfiles("demo");
 
         when(mockUserRepo.findByUsername("admin")).thenReturn(Optional.empty());
         when(mockUserRepo.findByUsername("user")).thenReturn(Optional.empty());
@@ -347,7 +347,7 @@ class AdminApiSecurityTest {
             return u;
         });
 
-        DataInitializer initializer = new DataInitializer(mockUserRepo, mockAccRepo, mockEncoder, defaultEnv);
+        DataInitializer initializer = new DataInitializer(mockUserRepo, mockAccRepo, mockEncoder, demoEnv);
         initializer.run();
 
         verify(mockUserRepo).findByUsername("admin");

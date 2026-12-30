@@ -136,7 +136,7 @@ public class ApiAuthController {
         } catch (Exception ex) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new AuthResponse(
                     false,
-                    "Authentication failure: " + ex.getMessage(),
+                    "An unexpected authentication error occurred.",
                     null, null, null, null
             ));
         }
@@ -187,9 +187,9 @@ public class ApiAuthController {
     }
 
     /**
-     * Session logout for desktop and REST clients. Supports POST and GET.
+     * Session logout for desktop and REST clients. Supports POST only.
      */
-    @RequestMapping(value = "/logout", method = {RequestMethod.POST, RequestMethod.GET})
+    @PostMapping("/logout")
     public ResponseEntity<AuthResponse> logout(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session != null) {

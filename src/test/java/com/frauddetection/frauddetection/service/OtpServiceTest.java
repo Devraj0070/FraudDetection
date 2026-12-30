@@ -3,7 +3,9 @@ package com.frauddetection.frauddetection.service;
 import com.frauddetection.frauddetection.entity.OtpPurpose;
 import com.frauddetection.frauddetection.entity.OtpRecord;
 import com.frauddetection.frauddetection.entity.User;
+import com.frauddetection.frauddetection.exception.ApplicationException;
 import com.frauddetection.frauddetection.repository.OtpRecordRepository;
+import jakarta.mail.MessagingException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -12,10 +14,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,6 +39,9 @@ class OtpServiceTest {
 
     @Autowired
     private OtpService otpService;
+
+    @MockitoBean
+    private EmailService emailService;
 
     private User testUser;
     private PasswordEncoder passwordEncoder;
@@ -201,6 +210,19 @@ class OtpServiceTest {
         otp.markConsumed();
         assertTrue(otp.isConsumed(), "OTP should be marked as consumed");
         assertNotNull(otp.getConsumedAt(), "ConsumedAt should be set after consumption");
+    }
+
+    @Test
+    @DisplayName("Failed email delivery does not leave a usable OTP")
+    void testFailedEmailDeliveryDoesNotLeaveUsableOtp() throws Exception {
+        doThrow(new MessagingException("SMTP unavailable"))
+                .when(emailService).sendPasswordResetOtp(anyString(), anyString());
+
+        assertThrows(ApplicationException.class,
+                () -> otpService.generateAndSendPasswordResetOtp(testUser.getEmail()));
+
+        assertTrue(otpRepository.findActiveOtpForEmail(
+                testUser.getEmail(), OtpPurpose.PASSWORD_RESET).isEmpty());
     }
 }
 

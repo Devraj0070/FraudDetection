@@ -3,34 +3,47 @@ package com.frauddetection.frauddetection.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "transactions")
+@Table(
+    name = "transactions",
+    indexes = {
+        @Index(name = "uk_transactions_idempotency_key", columnList = "idempotency_key", unique = true)
+    }
+)
 public class Transaction {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "transaction_type", nullable = false, length = 50)
     private TransactionType transactionType;
 
+    @Column(name = "transaction_time", nullable = false)
     private LocalDateTime transactionTime;
 
+    @Column(name = "ip_address", length = 100)
     private String ipAddress;
 
+    @Column(name = "user_agent", length = 500)
     private String userAgent;
 
+    @Column(nullable = false, length = 50)
     private String status;
 
     @ManyToOne

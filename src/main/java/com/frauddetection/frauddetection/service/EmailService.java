@@ -26,16 +26,27 @@ public class EmailService {
     private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
 
     private final Optional<JavaMailSender> mailSender;
+    private final String smtpHost;
+    private final String smtpUsername;
+    private final String smtpPassword;
 
-    @Value("${spring.mail.username:noreply@safepay.example}")
-    private String fromEmail;
-
-    @Value("${mail.from.name:SafePay Secure Banking}")
-    private String fromName;
-
-    public EmailService(Optional<JavaMailSender> mailSender) {
+    public EmailService(
+            Optional<JavaMailSender> mailSender,
+            @Value("${spring.mail.host:}") String smtpHost,
+            @Value("${spring.mail.username:}") String smtpUsername,
+            @Value("${spring.mail.password:}") String smtpPassword,
+            @Value("${mail.from.address:}") String fromEmail,
+            @Value("${mail.from.name:SafePay Secure Banking}") String fromName) {
         this.mailSender = mailSender;
+        this.smtpHost = smtpHost != null ? smtpHost.trim() : "";
+        this.smtpUsername = smtpUsername != null ? smtpUsername.trim() : "";
+        this.smtpPassword = smtpPassword != null ? smtpPassword : "";
+        this.fromEmail = fromEmail != null ? fromEmail.trim() : "";
+        this.fromName = fromName != null ? fromName.trim() : "SafePay Secure Banking";
     }
+
+    private final String fromEmail;
+    private final String fromName;
 
     /**
      * Send OTP registration verification email.
@@ -75,10 +86,22 @@ public class EmailService {
      * logs the email instead of sending it.
      */
     private void sendHtmlEmail(String recipient, String subject, String htmlContent) throws MessagingException {
-        // If no mail sender is configured, log the email (test environment)
+        if (smtpHost.isBlank() || smtpUsername.isBlank() || smtpPassword.isBlank()) {
+            throw new MessagingException(
+                    "SMTP is not configured. Set MAIL_HOST, MAIL_USERNAME, and MAIL_PASSWORD. "
+                            + "Set MAIL_FROM_ADDRESS to a sender address accepted by your provider."
+            );
+        }
+        if (fromEmail.isBlank()) {
+            throw new MessagingException(
+                    "SMTP sender address is not configured. Set MAIL_FROM_ADDRESS or MAIL_USERNAME."
+            );
+        }
+
         if (mailSender.isEmpty()) {
-            logger.info("Email service not configured. Email would be sent to: {} with subject: {}", recipient, subject);
-            return;
+            throw new MessagingException(
+                    "Spring did not create an SMTP mail sender. Check MAIL_HOST and Spring Mail configuration."
+            );
         }
 
         try {
@@ -94,7 +117,8 @@ public class EmailService {
             sender.send(message);
             logger.debug("Email sent successfully to: {}", recipient);
         } catch (Exception ex) {
-            logger.error("Failed to send email to: {} - Reason: {}", recipient, ex.getMessage());
+            logger.error("Failed to send email to {} ({}). Check the configured SMTP account and sender authorization.",
+                    recipient, ex.getClass().getSimpleName());
             throw new MessagingException("Failed to send email", ex);
         }
     }

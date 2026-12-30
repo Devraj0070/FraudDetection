@@ -194,11 +194,10 @@ public class OtpService {
         boolean matches = passwordEncoder.matches(otpValue, otp.getOtpHash());
 
         if (!matches) {
-            // Increment failed attempts
-            otp.incrementFailedAttempts();
-            otpRepository.save(otp);
-            logger.warn("OTP verification failed for user: {} purpose: {} (attempt: {})",
-                    user.getId(), purpose, otp.getFailedAttempts());
+            // Atomically increment failed attempts in database to prevent lost updates under race conditions
+            otpRepository.incrementFailedAttempts(otp.getId());
+            logger.warn("OTP verification failed for user: {} purpose: {} (attempt incremented)",
+                    user.getId(), purpose);
             return false;
         }
 
@@ -251,10 +250,9 @@ public class OtpService {
         boolean matches = passwordEncoder.matches(otpValue, otp.getOtpHash());
 
         if (!matches) {
-            otp.incrementFailedAttempts();
-            otpRepository.save(otp);
-            logger.warn("OTP verification failed for email: {} purpose: {} (attempt: {})",
-                    email, purpose, otp.getFailedAttempts());
+            otpRepository.incrementFailedAttempts(otp.getId());
+            logger.warn("OTP verification failed for email: {} purpose: {} (attempt incremented)",
+                    email, purpose);
             return false;
         }
 

@@ -2,6 +2,7 @@ package com.frauddetection.frauddetection.entity;
 
 import java.math.BigDecimal;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,12 +18,16 @@ public class Account {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "account_number", nullable = false, unique = true, length = 50)
     private String accountNumber;
 
+    @Column(name = "account_type", nullable = false, length = 50)
     private String accountType;
 
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
 
+    @Column(nullable = false, length = 50)
     private String status;
 
     @ManyToOne

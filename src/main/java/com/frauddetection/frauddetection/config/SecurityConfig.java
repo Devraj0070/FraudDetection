@@ -88,7 +88,7 @@ public class SecurityConfig {
 
     /**
      * CSRF request handler that handles both XOR-masked tokens (browser forms and API responses)
-     * and raw unmasked header tokens (Swing desktop client / cookie-based REST clients).
+     * and raw unmasked header tokens (cookie-based REST clients).
      */
     static final class SpaCsrfTokenRequestHandler implements CsrfTokenRequestHandler {
         private final CsrfTokenRequestHandler xor = new XorCsrfTokenRequestAttributeHandler();
