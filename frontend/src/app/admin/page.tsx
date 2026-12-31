@@ -120,18 +120,18 @@ export default function AdminMonitoringPage() {
   }, [alerts, alertFilter]);
 
   return (
-    <div className="min-h-screen bg-[#12291D] text-[#F5F0E6] flex flex-col font-sans selection:bg-[#8B5CF6] selection:text-white">
+    <div className="min-h-screen bg-page text-ink flex flex-col font-sans selection:bg-accent selection:text-page">
       {/* Top Header */}
-      <header className="bg-[#12291D]/95 backdrop-blur-md border-b border-[#3D5240] sticky top-0 z-40">
+      <header className="bg-page/95 backdrop-blur-md border-b border-line sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-[#172F22] border border-[#3D5240] flex items-center justify-center">
-                <ShieldAlert className="w-4 h-4 text-[#A78BFA]" />
+              <div className="w-8 h-8 rounded-lg bg-surface border border-line flex items-center justify-center">
+                <ShieldAlert className="w-4 h-4 text-accent" />
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-display font-extrabold text-base tracking-tight text-[#F5F0E6]">SafePay</span>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#A78BFA] px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 font-semibold">
+                <span className="font-display font-extrabold text-base tracking-tight text-ink">SafePay</span>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-accent px-2 py-0.5 rounded-full bg-accent/15 border border-accent/35 font-semibold">
                   Surveillance Cockpit
                 </span>
               </div>
@@ -141,22 +141,22 @@ export default function AdminMonitoringPage() {
           <div className="flex items-center gap-3 sm:gap-4 font-mono text-xs">
             <Link
               href="/dashboard"
-              className="text-[#D8C8A8] hover:text-[#F5F0E6] transition-colors hidden sm:inline-block px-3 py-1.5 rounded-md hover:bg-[#172F22] border border-transparent hover:border-[#3D5240]"
+              className="text-soft hover:text-ink transition-colors hidden sm:inline-block px-3 py-1.5 rounded-md hover:bg-surface border border-transparent hover:border-line"
             >
               Customer View &rarr;
             </Link>
 
-            <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#172F22] border border-[#3D5240]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
-              <span className="text-[#F5F0E6] font-medium">{user?.username || 'admin'}</span>
-              <span className="text-[10px] text-[#A78BFA] uppercase font-semibold px-1 rounded bg-[#8B5CF6]/15">
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-surface border border-line">
+              <span className="w-1.5 h-1.5 rounded-full bg-ok" />
+              <span className="text-ink font-medium">{user?.username || 'admin'}</span>
+              <span className="text-[10px] text-accent uppercase font-semibold px-1 rounded bg-accent/15">
                 OFFICER
               </span>
             </div>
 
             <button
               onClick={logout}
-              className="p-1.5 rounded-md border border-[#3D5240] bg-[#172F22] text-[#D8C8A8] hover:text-[#F5F0E6] hover:bg-[#1F3D2B] transition-colors"
+              className="p-1.5 rounded-md border border-line bg-surface text-soft hover:text-ink hover:bg-raised transition-colors"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
@@ -167,15 +167,15 @@ export default function AdminMonitoringPage() {
 
       {/* Main Command Center */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-[#3D5240]">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-line">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" />
-              <span className="font-mono text-xs uppercase tracking-wider text-[#D8C8A8]">
+              <span className="w-2 h-2 rounded-full bg-accent" />
+              <span className="font-mono text-xs uppercase tracking-wider text-soft">
                 Institutional Risk & Settlement Surveillance
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F0E6] font-display">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink font-display">
               Surveillance Operations Center
             </h1>
           </div>
@@ -183,9 +183,9 @@ export default function AdminMonitoringPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={fetchAdminData}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#172F22] hover:bg-[#1F3D2B] border border-[#3D5240] text-xs font-mono text-[#F5F0E6] transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface hover:bg-raised border border-line text-xs font-mono text-ink transition-colors"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#E8DCC4] ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-accent ${loading ? 'animate-spin' : ''}`} />
               <span>Poll Live Feeds</span>
             </button>
           </div>
@@ -193,24 +193,24 @@ export default function AdminMonitoringPage() {
 
         {/* Notifications */}
         {error && (
-          <div className="p-3.5 rounded-xl bg-[#451B1D]/80 border border-[#7F2B30] text-[#FCA5A5] font-mono text-xs flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-badbg/80 border border-badbg text-bad font-mono text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-[#FCA5A5] shrink-0" />
+              <AlertCircle className="w-4 h-4 text-bad shrink-0" />
               <span>{error}</span>
             </div>
-            <button onClick={() => setError(null)} className="text-[#D8C8A8] hover:text-white">
+            <button onClick={() => setError(null)} className="text-soft hover:text-page">
               <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
         {statusMessage && (
-          <div className="p-3.5 rounded-xl bg-[#1F3D2B] border border-[#5B715B] text-[#34D399] font-mono text-xs flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-raised border border-line text-ok font-mono text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-ok shrink-0" />
               <span>{statusMessage}</span>
             </div>
-            <button onClick={() => setStatusMessage(null)} className="text-[#D8C8A8] hover:text-white">
+            <button onClick={() => setStatusMessage(null)} className="text-soft hover:text-page">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -218,59 +218,59 @@ export default function AdminMonitoringPage() {
 
         {/* Operational Overview Metrics */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] p-5 shadow-lg">
-            <div className="flex justify-between items-center text-[#D8C8A8] font-mono text-xs uppercase mb-2">
+          <div className="rounded-2xl bg-surface/90 border border-line p-5 shadow-lg">
+            <div className="flex justify-between items-center text-soft font-mono text-xs uppercase mb-2">
               <span>Active Alerts</span>
-              <ShieldAlert className="w-4 h-4 text-[#F87171]" />
+              <ShieldAlert className="w-4 h-4 text-bad" />
             </div>
-            <div className="font-display font-extrabold text-3xl text-[#F87171] tabular-nums">
+            <div className="font-display font-extrabold text-3xl text-bad tabular-nums">
               {alerts.length}
             </div>
-            <p className="text-[11px] text-[#A9AA9D] font-mono mt-1">Security anomaly events logged</p>
+            <p className="text-[11px] text-muted font-mono mt-1">Security anomaly events logged</p>
           </div>
 
-          <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] p-5 shadow-lg">
-            <div className="flex justify-between items-center text-[#D8C8A8] font-mono text-xs uppercase mb-2">
+          <div className="rounded-2xl bg-surface/90 border border-line p-5 shadow-lg">
+            <div className="flex justify-between items-center text-soft font-mono text-xs uppercase mb-2">
               <span>Pending Sign-Off</span>
-              <AlertTriangle className="w-4 h-4 text-[#F59E0B]" />
+              <AlertTriangle className="w-4 h-4 text-warn" />
             </div>
-            <div className="font-display font-extrabold text-3xl text-[#FDE68A] tabular-nums">
+            <div className="font-display font-extrabold text-3xl text-warn tabular-nums">
               {pending.length}
             </div>
-            <p className="text-[11px] text-[#A9AA9D] font-mono mt-1">Requires officer adjudication</p>
+            <p className="text-[11px] text-muted font-mono mt-1">Requires officer adjudication</p>
           </div>
 
-          <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] p-5 shadow-lg">
-            <div className="flex justify-between items-center text-[#D8C8A8] font-mono text-xs uppercase mb-2">
+          <div className="rounded-2xl bg-surface/90 border border-line p-5 shadow-lg">
+            <div className="flex justify-between items-center text-soft font-mono text-xs uppercase mb-2">
               <span>Classification Engine</span>
-              <Cpu className="w-4 h-4 text-[#34D399]" />
+              <Cpu className="w-4 h-4 text-ok" />
             </div>
-            <div className="font-mono text-xl font-bold text-[#34D399]">
+            <div className="font-mono text-xl font-bold text-ok">
               ONLINE
             </div>
-            <p className="text-[11px] text-[#A9AA9D] font-mono mt-1">Random Forest 100 Trees (Threshold 0.25)</p>
+            <p className="text-[11px] text-muted font-mono mt-1">Random Forest 100 Trees (Threshold 0.25)</p>
           </div>
 
-          <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] p-5 shadow-lg">
-            <div className="flex justify-between items-center text-[#D8C8A8] font-mono text-xs uppercase mb-2">
+          <div className="rounded-2xl bg-surface/90 border border-line p-5 shadow-lg">
+            <div className="flex justify-between items-center text-soft font-mono text-xs uppercase mb-2">
               <span>Database Concurrency</span>
-              <Lock className="w-4 h-4 text-[#A78BFA]" />
+              <Lock className="w-4 h-4 text-accent" />
             </div>
-            <div className="font-mono text-xl font-bold text-[#F5F0E6]">
+            <div className="font-mono text-xl font-bold text-ink">
               PESSIMISTIC_WRITE
             </div>
-            <p className="text-[11px] text-[#A9AA9D] font-mono mt-1">Dual-Account Atomic Enclave</p>
+            <p className="text-[11px] text-muted font-mono mt-1">Dual-Account Atomic Enclave</p>
           </div>
         </div>
 
         {/* Tab Selection */}
-        <div className="flex items-center gap-2 border-b border-[#3D5240] pb-3">
+        <div className="flex items-center gap-2 border-b border-line pb-3">
           <button
             onClick={() => setActiveTab('alerts')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all ${
               activeTab === 'alerts'
-                ? 'bg-[#E8DCC4] text-[#12291D] font-semibold shadow-md'
-                : 'text-[#D8C8A8] hover:text-[#F5F0E6] hover:bg-[#172F22]'
+                ? 'bg-accent text-page font-semibold shadow-md'
+                : 'text-soft hover:text-ink hover:bg-surface'
             }`}
           >
             Surveillance Alerts ({alerts.length})
@@ -279,8 +279,8 @@ export default function AdminMonitoringPage() {
             onClick={() => setActiveTab('pending')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all ${
               activeTab === 'pending'
-                ? 'bg-[#E8DCC4] text-[#12291D] font-semibold shadow-md'
-                : 'text-[#D8C8A8] hover:text-[#F5F0E6] hover:bg-[#172F22]'
+                ? 'bg-accent text-page font-semibold shadow-md'
+                : 'text-soft hover:text-ink hover:bg-surface'
             }`}
           >
             Pending Escrow Queue ({pending.length})
@@ -289,8 +289,8 @@ export default function AdminMonitoringPage() {
             onClick={() => setActiveTab('system')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all ${
               activeTab === 'system'
-                ? 'bg-[#E8DCC4] text-[#12291D] font-semibold shadow-md'
-                : 'text-[#D8C8A8] hover:text-[#F5F0E6] hover:bg-[#172F22]'
+                ? 'bg-accent text-page font-semibold shadow-md'
+                : 'text-soft hover:text-ink hover:bg-surface'
             }`}
           >
             System Telemetry
@@ -299,23 +299,23 @@ export default function AdminMonitoringPage() {
 
         {/* Alerts View */}
         {activeTab === 'alerts' && (
-          <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] shadow-xl overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-[#3D5240] flex flex-wrap items-center justify-between gap-4">
+          <div className="rounded-2xl bg-surface/90 border border-line shadow-xl overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-line flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#F5F0E6]">Surveillance Alert Registry</h3>
-                <p className="text-xs text-[#A9AA9D] mt-0.5">Pre-authorization anomaly events and risk triggers</p>
+                <h3 className="text-sm font-semibold text-ink">Surveillance Alert Registry</h3>
+                <p className="text-xs text-muted mt-0.5">Pre-authorization anomaly events and risk triggers</p>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#D8C8A8] font-mono">Filter:</span>
+                <span className="text-xs text-soft font-mono">Filter:</span>
                 {(['ALL', 'OPEN', 'RESOLVED'] as const).map((status) => (
                   <button
                     key={status}
                     onClick={() => setAlertFilter(status)}
                     className={`px-2.5 py-1 rounded-md text-xs font-mono transition-colors ${
                       alertFilter === status
-                        ? 'bg-[#1F3D2B] text-[#F5F0E6] border border-[#5B715B]'
-                        : 'text-[#D8C8A8] hover:text-[#F5F0E6]'
+                        ? 'bg-raised text-ink border border-line'
+                        : 'text-soft hover:text-ink'
                     }`}
                   >
                     {status}
@@ -327,7 +327,7 @@ export default function AdminMonitoringPage() {
             {filteredAlerts.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-left font-mono text-xs">
-                  <thead className="bg-[#12291D] border-b border-[#3D5240] text-[#D8C8A8]">
+                  <thead className="bg-page border-b border-line text-soft">
                     <tr>
                       <th className="py-3 px-4">Alert ID</th>
                       <th className="py-3 px-4">Anomaly Type</th>
@@ -338,29 +338,29 @@ export default function AdminMonitoringPage() {
                       <th className="py-3 px-4 text-center">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#3D5240]/60">
+                  <tbody className="divide-y divide-line/60">
                     {filteredAlerts.map((alert) => (
-                      <tr key={alert.id} className="hover:bg-[#1F3D2B]/30 transition-colors">
-                        <td className="py-3 px-4 font-semibold text-[#F5F0E6]">#{alert.id}</td>
-                        <td className="py-3 px-4 text-[#F5F0E6] font-medium">{alert.alertType}</td>
+                      <tr key={alert.id} className="hover:bg-raised/30 transition-colors">
+                        <td className="py-3 px-4 font-semibold text-ink">#{alert.id}</td>
+                        <td className="py-3 px-4 text-ink font-medium">{alert.alertType}</td>
                         <td className="py-3 px-4">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                               alert.severity === 'HIGH'
-                                ? 'bg-[#451B1D] text-[#FCA5A5] border border-[#7F2B30]'
+                                ? 'bg-badbg text-bad border border-badbg'
                                 : alert.severity === 'MEDIUM'
-                                ? 'bg-[#433215] text-[#FDE68A] border border-[#785E28]'
-                                : 'bg-[#1F3D2B] text-[#D4F0DB] border border-[#5B715B]'
+                                ? 'bg-warnbg text-warn border border-warnbg'
+                                : 'bg-raised text-ok border border-line'
                             }`}
                           >
                             {alert.severity}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-[#A9AA9D]">{formatDate(alert.createdAt)}</td>
-                        <td className="py-3 px-4 text-[#F5F0E6]">
+                        <td className="py-3 px-4 text-muted">{formatDate(alert.createdAt)}</td>
+                        <td className="py-3 px-4 text-ink">
                           {alert.transaction?.id ? `#${alert.transaction.id}` : '—'}
                         </td>
-                        <td className="py-3 px-4 text-right font-semibold text-[#F5F0E6] tabular-nums">
+                        <td className="py-3 px-4 text-right font-semibold text-ink tabular-nums">
                           {alert.transaction?.amount ? formatCurrency(alert.transaction.amount) : '—'}
                         </td>
                         <td className="py-3 px-4 text-center">
@@ -372,7 +372,7 @@ export default function AdminMonitoringPage() {
                 </table>
               </div>
             ) : (
-              <div className="py-16 text-center text-xs text-[#D8C8A8] font-mono">
+              <div className="py-16 text-center text-xs text-soft font-mono">
                 No surveillance alerts matching the current filter criteria.
               </div>
             )}
@@ -381,16 +381,16 @@ export default function AdminMonitoringPage() {
 
         {/* Pending Escrow Review Queue */}
         {activeTab === 'pending' && (
-          <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] shadow-xl overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-[#3D5240]">
-              <h3 className="text-sm font-semibold text-[#F5F0E6]">Pending Escrow Adjudication Queue</h3>
-              <p className="text-xs text-[#A9AA9D] mt-0.5">Transactions held safely in escrow awaiting administrative decision</p>
+          <div className="rounded-2xl bg-surface/90 border border-line shadow-xl overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-line">
+              <h3 className="text-sm font-semibold text-ink">Pending Escrow Adjudication Queue</h3>
+              <p className="text-xs text-muted mt-0.5">Transactions held safely in escrow awaiting administrative decision</p>
             </div>
 
             {pending.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-left font-mono text-xs">
-                  <thead className="bg-[#12291D] border-b border-[#3D5240] text-[#D8C8A8]">
+                  <thead className="bg-page border-b border-line text-soft">
                     <tr>
                       <th className="py-3 px-4">Txn ID</th>
                       <th className="py-3 px-4">Sender Account</th>
@@ -401,15 +401,15 @@ export default function AdminMonitoringPage() {
                       <th className="py-3 px-4 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#3D5240]/60">
+                  <tbody className="divide-y divide-line/60">
                     {pending.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-[#1F3D2B]/30 transition-colors">
-                        <td className="py-3 px-4 font-semibold text-[#FDE68A]">#{tx.id}</td>
-                        <td className="py-3 px-4 text-[#F5F0E6]">{tx.accountNumber || tx.account?.accountNumber || '—'}</td>
-                        <td className="py-3 px-4 text-[#F5F0E6]">{tx.receiverAccountNumber || tx.receiverAccount?.accountNumber || '—'}</td>
-                        <td className="py-3 px-4 text-[#F5F0E6] font-medium">{tx.transactionType}</td>
-                        <td className="py-3 px-4 text-right font-bold text-[#F5F0E6] tabular-nums">{formatCurrency(tx.amount)}</td>
-                        <td className="py-3 px-4 text-[#A9AA9D]">{formatDate(tx.transactionTime)}</td>
+                      <tr key={tx.id} className="hover:bg-raised/30 transition-colors">
+                        <td className="py-3 px-4 font-semibold text-warn">#{tx.id}</td>
+                        <td className="py-3 px-4 text-ink">{tx.accountNumber || tx.account?.accountNumber || '—'}</td>
+                        <td className="py-3 px-4 text-ink">{tx.receiverAccountNumber || tx.receiverAccount?.accountNumber || '—'}</td>
+                        <td className="py-3 px-4 text-ink font-medium">{tx.transactionType}</td>
+                        <td className="py-3 px-4 text-right font-bold text-ink tabular-nums">{formatCurrency(tx.amount)}</td>
+                        <td className="py-3 px-4 text-muted">{formatDate(tx.transactionTime)}</td>
                         <td className="py-3 px-4 text-right space-x-2">
                           <button
                             onClick={() =>
@@ -422,7 +422,7 @@ export default function AdminMonitoringPage() {
                                 txnType: tx.transactionType,
                               })
                             }
-                            className="px-2.5 py-1 rounded-md bg-[#1F3D2B] hover:bg-[#3D5240] text-[#D4F0DB] border border-[#5B715B] text-xs font-semibold transition-colors"
+                            className="px-2.5 py-1 rounded-md bg-raised hover:bg-line text-ok border border-line text-xs font-semibold transition-colors"
                           >
                             Approve
                           </button>
@@ -437,7 +437,7 @@ export default function AdminMonitoringPage() {
                                 txnType: tx.transactionType,
                               })
                             }
-                            className="px-2.5 py-1 rounded-md bg-[#451B1D] hover:bg-[#5C2326] text-[#FCA5A5] border border-[#7F2B30] text-xs font-semibold transition-colors"
+                            className="px-2.5 py-1 rounded-md bg-badbg hover:bg-badbg text-bad border border-badbg text-xs font-semibold transition-colors"
                           >
                             Reject
                           </button>
@@ -448,7 +448,7 @@ export default function AdminMonitoringPage() {
                 </table>
               </div>
             ) : (
-              <div className="py-16 text-center text-xs text-[#D8C8A8] font-mono">
+              <div className="py-16 text-center text-xs text-soft font-mono">
                 Zero transactions currently suspended in review queue. System is clear.
               </div>
             )}
@@ -458,52 +458,52 @@ export default function AdminMonitoringPage() {
         {/* System Monitoring & Telemetry */}
         {activeTab === 'system' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 pb-3 border-b border-[#3D5240]">
-                <Server className="w-4 h-4 text-[#A78BFA]" />
-                <h3 className="text-sm font-semibold text-[#F5F0E6]">Spring Boot Runtime Status</h3>
+            <div className="rounded-2xl bg-surface/90 border border-line p-6 shadow-xl space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-line">
+                <Server className="w-4 h-4 text-accent" />
+                <h3 className="text-sm font-semibold text-ink">Spring Boot Runtime Status</h3>
               </div>
               <div className="space-y-2.5 font-mono text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Platform Service:</span>
-                  <span className="text-[#F5F0E6] font-semibold">{telemetry?.service || 'SafePay Fraud Detection Platform'}</span>
+                  <span className="text-soft">Platform Service:</span>
+                  <span className="text-ink font-semibold">{telemetry?.service || 'SafePay Fraud Detection Platform'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Service Status:</span>
-                  <span className="text-[#34D399] font-semibold">{telemetry?.status || 'UP'}</span>
+                  <span className="text-soft">Service Status:</span>
+                  <span className="text-ok font-semibold">{telemetry?.status || 'UP'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Uptime Seconds:</span>
-                  <span className="text-[#F5F0E6] tabular-nums">{telemetry?.uptimeSeconds ?? 1420}s</span>
+                  <span className="text-soft">Uptime Seconds:</span>
+                  <span className="text-ink tabular-nums">{telemetry?.uptimeSeconds ?? 1420}s</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Heap Used / Max:</span>
-                  <span className="text-[#F5F0E6] tabular-nums">{telemetry?.heapMemoryUsedMb ?? 184} MB / {telemetry?.heapMemoryMaxMb ?? 1024} MB</span>
+                  <span className="text-soft">Heap Used / Max:</span>
+                  <span className="text-ink tabular-nums">{telemetry?.heapMemoryUsedMb ?? 184} MB / {telemetry?.heapMemoryMaxMb ?? 1024} MB</span>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#172F22]/90 border border-[#3D5240] p-6 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 pb-3 border-b border-[#3D5240]">
-                <Database className="w-4 h-4 text-[#E8DCC4]" />
-                <h3 className="text-sm font-semibold text-[#F5F0E6]">Database & ML Pipeline</h3>
+            <div className="rounded-2xl bg-surface/90 border border-line p-6 shadow-xl space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-line">
+                <Database className="w-4 h-4 text-accent" />
+                <h3 className="text-sm font-semibold text-ink">Database & ML Pipeline</h3>
               </div>
               <div className="space-y-2.5 font-mono text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Relational Storage:</span>
-                  <span className="text-[#34D399] font-semibold">MySQL InnoDB / Isolation READ_COMMITTED</span>
+                  <span className="text-soft">Relational Storage:</span>
+                  <span className="text-ok font-semibold">MySQL InnoDB / Isolation READ_COMMITTED</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Classification Model:</span>
-                  <span className="text-[#F5F0E6] font-semibold">Weka Random Forest (100 Trees)</span>
+                  <span className="text-soft">Classification Model:</span>
+                  <span className="text-ink font-semibold">Weka Random Forest (100 Trees)</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Threshold Invariant:</span>
-                  <span className="text-[#A78BFA] font-semibold">0.25 (Production Calibrated)</span>
+                  <span className="text-soft">Threshold Invariant:</span>
+                  <span className="text-accent font-semibold">0.25 (Production Calibrated)</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Target Leakage Prevention:</span>
-                  <span className="text-[#34D399] font-semibold">Zero Target Exposure</span>
+                  <span className="text-soft">Target Leakage Prevention:</span>
+                  <span className="text-ok font-semibold">Zero Target Exposure</span>
                 </div>
               </div>
             </div>
@@ -520,33 +520,33 @@ export default function AdminMonitoringPage() {
       >
         {activeAction && (
           <div className="space-y-4 text-xs font-mono">
-            <div className="p-4 rounded-xl bg-[#12291D] border border-[#3D5240] space-y-2.5">
+            <div className="p-4 rounded-xl bg-page border border-line space-y-2.5">
               <div className="flex justify-between">
-                <span className="text-[#D8C8A8]">Transaction ID:</span>
-                <span className="font-bold text-[#F5F0E6]">#{activeAction.txnId}</span>
+                <span className="text-soft">Transaction ID:</span>
+                <span className="font-bold text-ink">#{activeAction.txnId}</span>
               </div>
               {activeAction.amount !== undefined && (
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Amount:</span>
-                  <span className="font-bold text-[#F5F0E6]">{formatCurrency(activeAction.amount)}</span>
+                  <span className="text-soft">Amount:</span>
+                  <span className="font-bold text-ink">{formatCurrency(activeAction.amount)}</span>
                 </div>
               )}
               {activeAction.senderAcct && (
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Origin Account:</span>
-                  <span className="text-[#F5F0E6]">{activeAction.senderAcct}</span>
+                  <span className="text-soft">Origin Account:</span>
+                  <span className="text-ink">{activeAction.senderAcct}</span>
                 </div>
               )}
               {activeAction.receiverAcct && (
                 <div className="flex justify-between">
-                  <span className="text-[#D8C8A8]">Beneficiary Account:</span>
-                  <span className="text-[#F5F0E6]">{activeAction.receiverAcct}</span>
+                  <span className="text-soft">Beneficiary Account:</span>
+                  <span className="text-ink">{activeAction.receiverAcct}</span>
                 </div>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-mono uppercase tracking-wider text-[#D8C8A8] mb-1.5">
+              <label className="block text-xs font-mono uppercase tracking-wider text-soft mb-1.5">
                 Adjudication Notes / Audit Justification
               </label>
               <textarea
@@ -554,7 +554,7 @@ export default function AdminMonitoringPage() {
                 value={reviewNotes}
                 onChange={(e) => setReviewNotes(e.target.value)}
                 placeholder="Provide compliance reasoning for this action..."
-                className="w-full px-3 py-2 rounded-lg bg-[#12291D] border border-[#3D5240] text-[#F5F0E6] font-mono text-xs focus:outline-none focus:border-[#E8DCC4] transition-colors resize-none"
+                className="w-full px-3 py-2 rounded-lg bg-page border border-line text-ink font-mono text-xs focus:outline-none focus:border-accent transition-colors resize-none"
               />
             </div>
 
@@ -562,7 +562,7 @@ export default function AdminMonitoringPage() {
               <button
                 type="button"
                 onClick={() => setActiveAction(null)}
-                className="px-3.5 py-2 rounded-lg bg-[#172F22] hover:bg-[#1F3D2B] border border-[#3D5240] text-[#D8C8A8] hover:text-[#F5F0E6] text-xs transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-surface hover:bg-raised border border-line text-soft hover:text-ink text-xs transition-colors"
               >
                 Cancel
               </button>
@@ -570,10 +570,10 @@ export default function AdminMonitoringPage() {
                 type="button"
                 disabled={actionLoading}
                 onClick={handleExecuteAction}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold text-[#12291D] transition-all disabled:opacity-50 ${
+                className={`px-4 py-2 rounded-lg text-xs font-semibold text-page transition-all disabled:opacity-50 ${
                   activeAction.type === 'approve'
-                    ? 'bg-[#E8DCC4] hover:bg-white'
-                    : 'bg-[#FCA5A5] hover:bg-red-200'
+                    ? 'bg-accent hover:bg-white'
+                    : 'bg-bad hover:bg-red-200'
                 }`}
               >
                 {actionLoading ? 'Processing...' : activeAction.type === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}

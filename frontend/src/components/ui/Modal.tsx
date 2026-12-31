@@ -46,24 +46,24 @@ export function Modal({
       />
       <div
         className={cn(
-          'relative w-full max-w-lg rounded-2xl bg-[#172F22] border border-[#3D5240] p-6 sm:p-7 shadow-2xl text-[#F5F0E6] z-10 space-y-4',
+          'relative w-full max-w-lg rounded-2xl bg-surface border border-line p-6 sm:p-7 shadow-2xl text-ink z-10 space-y-4',
           className
         )}
       >
-        <div className="flex items-start justify-between border-b border-[#3D5240] pb-3">
+        <div className="flex items-start justify-between border-b border-line pb-3">
           <div>
-            <h3 className="font-display font-bold text-base sm:text-lg text-[#F5F0E6] tracking-tight">
+            <h3 className="font-display font-bold text-base sm:text-lg text-ink tracking-tight">
               {title}
             </h3>
             {description && (
-              <p className="text-xs text-[#D8C8A8] mt-0.5 font-sans">
+              <p className="text-xs text-soft mt-0.5 font-sans">
                 {description}
               </p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-[#D8C8A8] hover:text-[#F5F0E6] hover:bg-[#1F3D2B] transition-colors"
+            className="p-1 rounded-lg text-soft hover:text-ink hover:bg-raised transition-colors"
             title="Close dialog"
           >
             <X className="w-4 h-4" />

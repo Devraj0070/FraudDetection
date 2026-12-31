@@ -39,31 +39,31 @@ export function Navbar() {
   }, [pathname]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-[#E8DCC4]/10 bg-[#12291D]/90 text-[#F5F0E6] backdrop-blur-xl">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-accent/10 bg-page/90 text-ink backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
-          <Link href="/" onClick={closeMenu} className="group inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7A1E8]">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E8DCC4]/20 bg-[#1F3D2B] text-[#E8DCC4] transition group-hover:border-[#E8DCC4]/60"><Landmark size={16} strokeWidth={1.6} /></span>
+          <Link href="/" onClick={closeMenu} className="group inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-accent/20 bg-raised text-accent transition group-hover:border-accent/60"><Landmark size={16} strokeWidth={1.6} /></span>
           <span className="font-display text-[17px] font-semibold tracking-[-0.035em]">SafePay</span>
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
-          {navigation.map((item) => { const active = pathname === '/' && activeSection === item.href.split('#')[1]; return <Link key={item.href} href={item.href} aria-current={active ? 'location' : undefined} className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition hover:bg-white/5 hover:text-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7A1E8] ${active ? 'bg-white/[0.04] text-[#B7A1E8]' : 'text-[#D8C8A8]'}`}>{item.label}</Link>; })}
+          {navigation.map((item) => { const active = pathname === '/' && activeSection === item.href.split('#')[1]; return <Link key={item.href} href={item.href} aria-current={active ? 'location' : undefined} className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition hover:bg-ink/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${active ? 'bg-white/[0.04] text-accent' : 'text-soft'}`}>{item.label}</Link>; })}
         </nav>
 
         <div className="hidden items-center gap-4 sm:flex">
           {user ? <>
-            <Link href={isAdmin ? '/admin' : '/dashboard'} className="max-w-36 truncate text-sm text-[#D8C8A8] transition hover:text-[#F5F0E6]">{user.username}</Link>
-            <button type="button" onClick={logout} aria-label="Sign out" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E8DCC4]/20 text-[#D8C8A8] transition hover:border-[#E8DCC4]/55 hover:text-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4]"><LogOut size={16} /></button>
+            <Link href={isAdmin ? '/admin' : '/dashboard'} className="max-w-36 truncate text-sm text-soft transition hover:text-ink">{user.username}</Link>
+            <button type="button" onClick={logout} aria-label="Sign out" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-accent/20 text-soft transition hover:border-accent/55 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><LogOut size={16} /></button>
           </> : <>
-            <Link href="/login" className="px-2 py-2 text-sm font-medium text-[#D8C8A8] transition hover:text-[#F5F0E6]">Sign In</Link>
-            <Link href="/register" className="group inline-flex h-10 items-center gap-2 rounded-full bg-[#E8DCC4] px-4 text-sm font-semibold text-[#12291D] transition hover:bg-[#F5F0E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#12291D]">Open Account <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></Link>
+            <Link href="/login" className="px-2 py-2 text-sm font-medium text-soft transition hover:text-ink">Sign In</Link>
+            <Link href="/register" className="group inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-page transition hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page">Open Account <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></Link>
           </>}
         </div>
 
-        <button type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8DCC4]/20 text-[#E8DCC4] transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DCC4] sm:hidden">{mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}</button>
+        <button type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-accent/20 text-accent transition hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:hidden">{mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}</button>
       </div>
 
-        {mobileMenuOpen && <div id="mobile-navigation" className="border-t border-[#E8DCC4]/10 bg-[#12291D] px-5 pb-5 pt-3 sm:hidden"><nav aria-label="Mobile navigation" className="flex flex-col">{navigation.map((item) => { const active = pathname === '/' && activeSection === item.href.split('#')[1]; return <Link key={item.href} href={item.href} onClick={closeMenu} aria-current={active ? 'location' : undefined} className={`border-b py-3 text-sm transition hover:text-[#F5F0E6] ${active ? 'border-[#8B5CF6]/60 text-[#B7A1E8]' : 'border-[#E8DCC4]/[0.08] text-[#D8C8A8]'}`}>{item.label}</Link>; })}</nav><div className="flex items-center gap-4 pt-4">{user ? <><Link href={isAdmin ? '/admin' : '/dashboard'} onClick={closeMenu} className="text-sm font-medium text-[#E8DCC4]">Open account</Link><button type="button" onClick={logout} className="ml-auto text-sm text-[#D8C8A8]">Sign out</button></> : <><Link href="/login" onClick={closeMenu} className="text-sm font-medium text-[#D8C8A8]">Sign In</Link><Link href="/register" onClick={closeMenu} className="ml-auto rounded-full bg-[#E8DCC4] px-4 py-2 text-sm font-semibold text-[#12291D]">Open Account</Link></>}</div></div>}
+        {mobileMenuOpen && <div id="mobile-navigation" className="border-t border-accent/10 bg-page px-5 pb-5 pt-3 sm:hidden"><nav aria-label="Mobile navigation" className="flex flex-col">{navigation.map((item) => { const active = pathname === '/' && activeSection === item.href.split('#')[1]; return <Link key={item.href} href={item.href} onClick={closeMenu} aria-current={active ? 'location' : undefined} className={`border-b py-3 text-sm transition hover:text-ink ${active ? 'border-accent/60 text-accent' : 'border-accent/[0.08] text-soft'}`}>{item.label}</Link>; })}</nav><div className="flex items-center gap-4 pt-4">{user ? <><Link href={isAdmin ? '/admin' : '/dashboard'} onClick={closeMenu} className="text-sm font-medium text-accent">Open account</Link><button type="button" onClick={logout} className="ml-auto text-sm text-soft">Sign out</button></> : <><Link href="/login" onClick={closeMenu} className="text-sm font-medium text-soft">Sign In</Link><Link href="/register" onClick={closeMenu} className="ml-auto rounded-full bg-accent px-4 py-2 text-sm font-semibold text-page">Open Account</Link></>}</div></div>}
     </header>
   );
 }

@@ -44,9 +44,9 @@ export function ResendCountdown({ initialSeconds, onResendClick, isLoading = fal
     <div className="space-y-3">
       {isActive ? (
         <div className="text-center">
-          <p className="text-sm text-[#A9AA9D]">
+          <p className="text-sm text-muted">
             Request a new code in{' '}
-            <span className="font-mono font-semibold text-[#D8C8A8]">
+            <span className="font-mono font-semibold text-soft">
               {String(Math.max(0, secondsRemaining)).padStart(2, '0')}s
             </span>
           </p>
@@ -56,13 +56,13 @@ export function ResendCountdown({ initialSeconds, onResendClick, isLoading = fal
           type="button"
           onClick={handleResend}
           disabled={isLoading}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#8B5CF6]/30 bg-[#8B5CF6]/5 px-4 py-2.5 text-sm font-medium text-[#B7A1E8] transition hover:border-[#8B5CF6]/50 hover:bg-[#8B5CF6]/10 hover:text-[#E8DCC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]/50 disabled:cursor-wait disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent/30 bg-accent/5 px-4 py-2.5 text-sm font-medium text-accent transition hover:border-accent/50 hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-wait disabled:opacity-60"
         >
           <RotateCcw size={16} />
           {isLoading ? 'Sending…' : "Didn't receive a code? Send again"}
         </button>
       )}
-      {error && <p className="text-center text-xs text-[#FECACA]">{error}</p>}
+      {error && <p className="text-center text-xs text-bad">{error}</p>}
     </div>
   );
 }

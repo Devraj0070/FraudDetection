@@ -1,34 +1,37 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@500;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --page:255 255 255;--surface:243 243 247;--raised:233 233 241;--line:216 216 227;--ink:14 14 22;--soft:61 61 78;--muted:101 101 122;--accent:43 59 255;--ok:0 122 79;--bad:196 21 74;--badbg:255 227 236;--warn:133 84 0;--warnbg:255 241 201;
   --font-jetbrains-mono: 'JetBrains Mono', 'Cascadia Code', monospace;
-  --font-syne: 'Syne', 'Manrope', sans-serif;
+  --font-syne: 'Bricolage Grotesque', 'Manrope', sans-serif;
   --font-manrope: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  --forest-green: #1F3D2B;
-  --forest-deep: #12291D;
-  --forest-dark: #172F22;
-  --sand-beige: #E8DCC4;
-  --sand-light: #F5F0E6;
-  --electric-purple: #8B5CF6;
-  --purple-bright: #A78BFA;
+  --forest-green: rgb(var(--raised));
+  --forest-deep: rgb(var(--page));
+  --forest-dark: rgb(var(--surface));
+  --sand-beige: rgb(var(--accent));
+  --sand-light: rgb(var(--ink));
+  --electric-purple: rgb(var(--accent));
+  --purple-bright: rgb(var(--accent));
   --charcoal: #20231F;
-  --muted-text: #A9AA9D;
+  --muted-text: rgb(var(--muted));
 
-  --bg-primary: #12291D;
-  --bg-card: #172F22;
-  --bg-elevated: #1F3D2B;
-  --border-subtle: rgba(232, 220, 196, 0.12);
-  --border-strong: rgba(232, 220, 196, 0.28);
-  --text-primary: #F5F0E6;
-  --text-secondary: #D8C8A8;
-  --text-muted: #A9AA9D;
+  --bg-primary: rgb(var(--page));
+  --bg-card: rgb(var(--surface));
+  --bg-elevated: rgb(var(--raised));
+  --border-subtle: rgb(var(--accent) / 0.12);
+  --border-strong: rgb(var(--accent) / 0.28);
+  --text-primary: rgb(var(--ink));
+  --text-secondary: rgb(var(--soft));
+  --text-muted: rgb(var(--muted));
 }
+
+:root.dark { color-scheme: dark; --page:16 16 20;--surface:27 27 35;--raised:38 38 49;--line:57 57 72;--ink:247 247 251;--soft:201 201 214;--muted:156 156 174;--accent:140 150 255;--ok:61 220 158;--bad:255 108 156;--badbg:69 27 44;--warn:255 201 61;--warnbg:64 49 13; }
 
 * { box-sizing: border-box; }
 
@@ -53,13 +56,13 @@ h1, h2, h3, h4, .font-display, .font-editorial {
 button, input, select, textarea { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 a { -webkit-tap-highlight-color: transparent; }
-::selection { background: rgba(139, 92, 246, 0.75); color: #fff; }
-:focus-visible { outline: 2px solid #B7A1E8; outline-offset: 3px; }
+::selection { background: rgb(var(--accent) / 0.75); color: #fff; }
+:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 3px; }
 
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: var(--forest-deep); }
-::-webkit-scrollbar-thumb { border-radius: 999px; background: #35533D; }
-::-webkit-scrollbar-thumb:hover { background: #587157; }
+::-webkit-scrollbar-thumb { border-radius: 999px; background: rgb(var(--line)); }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--line)); }
 
 .banking-btn-primary {
   background: var(--sand-beige);
@@ -69,7 +72,7 @@ a { -webkit-tap-highlight-color: transparent; }
 }
 .banking-btn-primary:hover { background: var(--sand-light); transform: translateY(-1px); }
 .banking-btn-secondary {
-  background: rgba(31, 61, 43, 0.45);
+  background: rgb(var(--raised) / 0.45);
   color: var(--sand-light);
   border: 1px solid var(--border-strong);
   transition: background-color 160ms ease, border-color 160ms ease;
@@ -77,27 +80,27 @@ a { -webkit-tap-highlight-color: transparent; }
 .banking-btn-secondary:hover { background: var(--forest-green); border-color: var(--sand-beige); }
 
 .banking-card {
-  background-color: rgba(23, 47, 34, 0.9);
+  background-color: rgb(var(--surface) / 0.9);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
 }
 .banking-card-sand {
-  background-color: rgba(232, 220, 196, 0.06);
-  border: 1px solid rgba(232, 220, 196, 0.16);
+  background-color: rgb(var(--accent) / 0.06);
+  border: 1px solid rgb(var(--accent) / 0.16);
   border-radius: 16px;
 }
 .banking-badge-purple {
-  background-color: rgba(139, 92, 246, 0.12);
-  border: 1px solid rgba(139, 92, 246, 0.3);
-  color: #D8C7FF;
+  background-color: rgb(var(--accent) / 0.12);
+  border: 1px solid rgb(var(--accent) / 0.3);
+  color: rgb(var(--accent));
 }
 .banking-badge-sand {
-  background-color: rgba(232, 220, 196, 0.1);
-  border: 1px solid rgba(232, 220, 196, 0.24);
+  background-color: rgb(var(--accent) / 0.1);
+  border: 1px solid rgb(var(--accent) / 0.24);
   color: var(--sand-beige);
 }
 .architectural-grid {
-  background-image: linear-gradient(to right, rgba(232, 220, 196, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(232, 220, 196, 0.045) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgb(var(--accent) / 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgb(var(--accent) / 0.045) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
 }
@@ -105,3 +108,35 @@ a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* one quieter type style across every page */
+.uppercase { text-transform: none; letter-spacing: 0; }
+.font-mono { font-family: var(--font-manrope), sans-serif; }
+input, select { min-height: 3rem; }
+
+/* saturated blocks: same in light and dark */
+.vivid { --ink:255 255 255; --soft:236 238 255; --muted:220 224 255; --accent:255 210 63; --page:20 20 32; --line:150 160 255; --raised:43 59 255; --surface:30 42 200; background-color:#2B3BFF; color:#fff; }
+
+/* moving purple, blue, green and red wash behind every page */
+:root { --wash: .26; }
+:root.dark { --wash: .34; }
+html { background: rgb(var(--page)); }
+body, body .min-h-screen.bg-page { background-color: transparent !important; }
+body { background: transparent !important; }
+body::before {
+  content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 25% 30%, rgb(139 61 255 / var(--wash)), transparent 34%),
+    radial-gradient(circle at 75% 25%, rgb(36 99 255 / var(--wash)), transparent 34%),
+    radial-gradient(circle at 70% 75%, rgb(0 200 120 / var(--wash)), transparent 34%),
+    radial-gradient(circle at 28% 76%, rgb(255 45 85 / var(--wash)), transparent 34%);
+  animation: wash 18s ease-in-out infinite alternate;
+}
+.vivid {
+  background-image: linear-gradient(120deg, #5B1FCB, #1F3CD6, #08754F, #BE1745, #5B1FCB);
+  background-size: 300% 300%;
+  animation: shift 16s ease-in-out infinite alternate;
+}
+@keyframes wash { from { transform: translate(-6%, -4%) rotate(-12deg); } to { transform: translate(6%, 5%) rotate(24deg); } }
+@keyframes shift { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
+@media (prefers-reduced-motion: reduce) { body::before, .vivid { animation: none; } }

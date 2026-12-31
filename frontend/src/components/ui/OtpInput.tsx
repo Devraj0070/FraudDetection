@@ -102,8 +102,8 @@ export function OtpInput({ value, onChange, disabled = false, error = false, aut
           aria-label={`OTP digit ${index + 1} of 6`}
           className={`h-14 w-12 rounded-lg border-2 text-center text-lg font-semibold transition ${
             error
-              ? 'border-[#FCA5A5]/50 bg-[#451B1D]/30 text-[#FECACA] focus:border-[#FCA5A5] focus:ring-2 focus:ring-[#FCA5A5]/25'
-              : 'border-[#E8DCC4]/30 bg-[#0D2117] text-[#F5F0E6] hover:border-[#E8DCC4]/50 focus:border-[#B7A1E8] focus:ring-2 focus:ring-[#8B5CF6]/25'
+              ? 'border-bad/50 bg-badbg/30 text-bad focus:border-bad focus:ring-2 focus:ring-bad/25'
+              : 'border-accent/30 bg-page text-ink hover:border-accent/50 focus:border-accent focus:ring-2 focus:ring-accent/25'
           } ${disabled ? 'cursor-not-allowed opacity-50' : ''} outline-none`}
         />
       ))}

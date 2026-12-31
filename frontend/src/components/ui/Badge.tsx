@@ -19,25 +19,25 @@ export function Badge({
   className,
 }: BadgeProps) {
   const variantStyles = {
-    success: 'bg-[#1F3D2B] text-[#D4F0DB] border-[#5B715B]',
-    warning: 'bg-[#433215] text-[#FDE68A] border-[#785E28]',
-    danger: 'bg-[#451B1D] text-[#FCA5A5] border-[#7F2B30]',
-    info: 'bg-[#1B2F3D] text-[#BAE6FD] border-[#2A4D66]',
-    purple: 'bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/35',
-    sand: 'bg-[#E8DCC4]/15 text-[#F5F0E6] border-[#D8C8A8]/30',
-    neutral: 'bg-[#172F22] text-[#D8C8A8] border-[#3D5240]',
-    outline: 'bg-transparent text-[#D8C8A8] border-[#3D5240]',
+    success: 'bg-raised text-ok border-line',
+    warning: 'bg-warnbg text-warn border-warnbg',
+    danger: 'bg-badbg text-bad border-badbg',
+    info: 'bg-raised text-accent border-raised',
+    purple: 'bg-accent/15 text-accent border-accent/35',
+    sand: 'bg-accent/15 text-ink border-soft/30',
+    neutral: 'bg-surface text-soft border-line',
+    outline: 'bg-transparent text-soft border-line',
   };
 
   const dotColors = {
-    success: 'bg-[#34D399]',
-    warning: 'bg-[#F59E0B]',
-    danger: 'bg-[#F87171]',
-    info: 'bg-[#38BDF8]',
-    purple: 'bg-[#A78BFA]',
-    sand: 'bg-[#E8DCC4]',
-    neutral: 'bg-[#A9AA9D]',
-    outline: 'bg-[#A9AA9D]',
+    success: 'bg-ok',
+    warning: 'bg-warn',
+    danger: 'bg-bad',
+    info: 'bg-accent',
+    purple: 'bg-accent',
+    sand: 'bg-accent',
+    neutral: 'bg-muted',
+    outline: 'bg-muted',
   };
 
   const sizeStyles = {
